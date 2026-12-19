@@ -1,0 +1,560 @@
+{
+  "entities": {
+    "AdminUser": {
+      "title": "AdminUser",
+      "description": "Authorized cafenet administrator record.",
+      "type": "object",
+      "properties": {
+        "email": {
+          "type": "string",
+          "maxLength": 160
+        },
+        "displayName": {
+          "type": "string",
+          "maxLength": 120
+        },
+        "role": {
+          "type": "string",
+          "enum": ["owner", "operator"]
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["email", "role", "createdAt"]
+    },
+    "ServiceItem": {
+      "title": "ServiceItem",
+      "description": "Online cafenet service catalog entry.",
+      "type": "object",
+      "properties": {
+        "title": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 120
+        },
+        "category": {
+          "type": "string",
+          "enum": ["ثبت‌نام", "مالیات و بیمه", "قضایی و اداری", "دانشجویی و کنکور", "خودرو و مسکن", "تایپ و طراحی"]
+        },
+        "description": {
+          "type": "string",
+          "maxLength": 600
+        },
+        "price": {
+          "type": "number"
+        },
+        "estimatedMinutes": {
+          "type": "number"
+        },
+        "requiredDocs": {
+          "type": "array"
+        },
+        "portalUrl": {
+          "type": "string",
+          "maxLength": 300
+        },
+        "active": {
+          "type": "boolean"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["title", "category", "price", "active", "createdAt", "updatedAt"]
+    },
+    "CustomerRecord": {
+      "title": "CustomerRecord",
+      "description": "Cafenet customer profile (contains PII, admin-only).",
+      "type": "object",
+      "properties": {
+        "fullName": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 120
+        },
+        "phone": {
+          "type": "string",
+          "maxLength": 20,
+          "pattern": "^[0-9+\\-\\s]{7,20}$"
+        },
+        "nationalCode": {
+          "type": "string",
+          "maxLength": 10
+        },
+        "baleChatId": {
+          "type": "string",
+          "maxLength": 40
+        },
+        "baleUsername": {
+          "type": "string",
+          "maxLength": 80
+        },
+        "notes": {
+          "type": "string",
+          "maxLength": 500
+        },
+        "totalOrders": {
+          "type": "number"
+        },
+        "totalSpent": {
+          "type": "number"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["fullName", "phone", "totalOrders", "totalSpent", "createdAt", "updatedAt"]
+    },
+    "OrderRecord": {
+      "title": "OrderRecord",
+      "description": "Customer service request tracked through processing, payment, and invoicing.",
+      "type": "object",
+      "properties": {
+        "trackingCode": {
+          "type": "string",
+          "pattern": "^[A-Z0-9\\-]{6,24}$",
+          "maxLength": 24
+        },
+        "customerName": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 120
+        },
+        "customerPhone": {
+          "type": "string",
+          "maxLength": 20
+        },
+        "nationalCode": {
+          "type": "string",
+          "maxLength": 10
+        },
+        "serviceId": {
+          "type": "string",
+          "maxLength": 128
+        },
+        "serviceTitle": {
+          "type": "string",
+          "maxLength": 120
+        },
+        "category": {
+          "type": "string",
+          "maxLength": 60
+        },
+        "source": {
+          "type": "string",
+          "enum": ["bale", "portal", "desk"]
+        },
+        "baleChatId": {
+          "type": "string",
+          "maxLength": 40
+        },
+        "status": {
+          "type": "string",
+          "enum": ["pending", "awaiting_docs", "awaiting_payment", "in_progress", "completed", "cancelled"]
+        },
+        "paymentStatus": {
+          "type": "string",
+          "enum": ["unpaid", "pending", "paid", "failed"]
+        },
+        "amount": {
+          "type": "number"
+        },
+        "discount": {
+          "type": "number"
+        },
+        "finalAmount": {
+          "type": "number"
+        },
+        "authority": {
+          "type": "string",
+          "maxLength": 120
+        },
+        "refId": {
+          "type": "string",
+          "maxLength": 120
+        },
+        "invoiceId": {
+          "type": "string",
+          "maxLength": 128
+        },
+        "invoiceNumber": {
+          "type": "string",
+          "maxLength": 40
+        },
+        "notes": {
+          "type": "string",
+          "maxLength": 1000
+        },
+        "adminNotes": {
+          "type": "string",
+          "maxLength": 1000
+        },
+        "requiredDocs": {
+          "type": "array"
+        },
+        "ownerId": {
+          "type": "string",
+          "maxLength": 128
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "trackingCode",
+        "customerName",
+        "customerPhone",
+        "serviceId",
+        "serviceTitle",
+        "source",
+        "status",
+        "paymentStatus",
+        "amount",
+        "discount",
+        "finalAmount",
+        "ownerId",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "OrderDocument": {
+      "title": "OrderDocument",
+      "description": "Metadata for an uploaded customer document attached to an order.",
+      "type": "object",
+      "properties": {
+        "fileName": {
+          "type": "string",
+          "maxLength": 200
+        },
+        "mimeType": {
+          "type": "string",
+          "maxLength": 100
+        },
+        "sizeBytes": {
+          "type": "number"
+        },
+        "downloadUrl": {
+          "type": "string",
+          "maxLength": 400
+        },
+        "docType": {
+          "type": "string",
+          "maxLength": 80
+        },
+        "uploadedBy": {
+          "type": "string",
+          "maxLength": 128
+        },
+        "aiSummary": {
+          "type": "string",
+          "maxLength": 1000
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["fileName", "mimeType", "sizeBytes", "downloadUrl", "uploadedBy", "createdAt"]
+    },
+    "InvoiceRecord": {
+      "title": "InvoiceRecord",
+      "description": "Automatically issued Persian official invoice for an order.",
+      "type": "object",
+      "properties": {
+        "invoiceNumber": {
+          "type": "string",
+          "maxLength": 40
+        },
+        "orderId": {
+          "type": "string",
+          "maxLength": 128
+        },
+        "trackingCode": {
+          "type": "string",
+          "maxLength": 24
+        },
+        "customerName": {
+          "type": "string",
+          "maxLength": 120
+        },
+        "customerPhone": {
+          "type": "string",
+          "maxLength": 20
+        },
+        "nationalCode": {
+          "type": "string",
+          "maxLength": 10
+        },
+        "serviceTitle": {
+          "type": "string",
+          "maxLength": 120
+        },
+        "unitPrice": {
+          "type": "number"
+        },
+        "discount": {
+          "type": "number"
+        },
+        "taxPercent": {
+          "type": "number"
+        },
+        "taxAmount": {
+          "type": "number"
+        },
+        "totalAmount": {
+          "type": "number"
+        },
+        "paymentStatus": {
+          "type": "string",
+          "enum": ["unpaid", "pending", "paid", "failed"]
+        },
+        "paymentMethod": {
+          "type": "string",
+          "enum": ["gateway", "card_to_card", "cash", "bale_pay"]
+        },
+        "refId": {
+          "type": "string",
+          "maxLength": 120
+        },
+        "ownerId": {
+          "type": "string",
+          "maxLength": 128
+        },
+        "issuedAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "invoiceNumber",
+        "orderId",
+        "trackingCode",
+        "customerName",
+        "serviceTitle",
+        "unitPrice",
+        "discount",
+        "taxPercent",
+        "taxAmount",
+        "totalAmount",
+        "paymentStatus",
+        "paymentMethod",
+        "ownerId",
+        "issuedAt",
+        "updatedAt"
+      ]
+    },
+    "BotLogEntry": {
+      "title": "BotLogEntry",
+      "description": "Synced Bale Messenger bot conversation log.",
+      "type": "object",
+      "properties": {
+        "chatId": {
+          "type": "string",
+          "maxLength": 40
+        },
+        "senderName": {
+          "type": "string",
+          "maxLength": 120
+        },
+        "username": {
+          "type": "string",
+          "maxLength": 80
+        },
+        "direction": {
+          "type": "string",
+          "enum": ["in", "out"]
+        },
+        "messageType": {
+          "type": "string",
+          "enum": ["text", "photo", "document"]
+        },
+        "text": {
+          "type": "string",
+          "maxLength": 2000
+        },
+        "fileId": {
+          "type": "string",
+          "maxLength": 200
+        },
+        "fileName": {
+          "type": "string",
+          "maxLength": 200
+        },
+        "orderId": {
+          "type": "string",
+          "maxLength": 128
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["chatId", "senderName", "direction", "messageType", "text", "createdAt"]
+    },
+    "ShopSettings": {
+      "title": "ShopSettings",
+      "description": "Shop profile, invoicing, and integration preferences (no secrets).",
+      "type": "object",
+      "properties": {
+        "shopName": {
+          "type": "string",
+          "maxLength": 120
+        },
+        "managerName": {
+          "type": "string",
+          "maxLength": 120
+        },
+        "phone": {
+          "type": "string",
+          "maxLength": 30
+        },
+        "address": {
+          "type": "string",
+          "maxLength": 300
+        },
+        "economicCode": {
+          "type": "string",
+          "maxLength": 40
+        },
+        "postalCode": {
+          "type": "string",
+          "maxLength": 20
+        },
+        "taxPercent": {
+          "type": "number"
+        },
+        "autoIssueInvoice": {
+          "type": "boolean"
+        },
+        "invoiceFooter": {
+          "type": "string",
+          "maxLength": 400
+        },
+        "baleBotUsername": {
+          "type": "string",
+          "maxLength": 80
+        },
+        "welcomeMessage": {
+          "type": "string",
+          "maxLength": 600
+        },
+        "paymentProvider": {
+          "type": "string",
+          "enum": ["zarinpal", "bale_pay", "card_to_card"]
+        },
+        "cardNumber": {
+          "type": "string",
+          "maxLength": 30
+        },
+        "cardHolder": {
+          "type": "string",
+          "maxLength": 100
+        },
+        "aiSystemTone": {
+          "type": "string",
+          "maxLength": 400
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["shopName", "taxPercent", "autoIssueInvoice", "paymentProvider", "updatedAt"]
+    },
+    "PublicOrderStatus": {
+      "title": "PublicOrderStatus",
+      "description": "Non-PII order status lookup document keyed by trackingCode.",
+      "type": "object",
+      "properties": {
+        "trackingCode": {
+          "type": "string",
+          "pattern": "^[A-Z0-9\\-]{6,24}$",
+          "maxLength": 24
+        },
+        "serviceTitle": {
+          "type": "string",
+          "maxLength": 120
+        },
+        "status": {
+          "type": "string",
+          "enum": ["pending", "awaiting_docs", "awaiting_payment", "in_progress", "completed", "cancelled"]
+        },
+        "paymentStatus": {
+          "type": "string",
+          "enum": ["unpaid", "pending", "paid", "failed"]
+        },
+        "finalAmount": {
+          "type": "number"
+        },
+        "invoiceNumber": {
+          "type": "string",
+          "maxLength": 40
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["trackingCode", "serviceTitle", "status", "paymentStatus", "finalAmount", "updatedAt"]
+    }
+  },
+  "firestore": {
+    "/admins/{adminId}": {
+      "schema": { "$ref": "#/entities/AdminUser" },
+      "description": "Authorized cafenet administrators."
+    },
+    "/services/{serviceId}": {
+      "schema": { "$ref": "#/entities/ServiceItem" },
+      "description": "Catalog of online cafenet services and pricing."
+    },
+    "/customers/{customerId}": {
+      "schema": { "$ref": "#/entities/CustomerRecord" },
+      "description": "Customer profiles containing PII (admin-only)."
+    },
+    "/orders/{orderId}": {
+      "schema": { "$ref": "#/entities/OrderRecord" },
+      "description": "Customer orders and processing status."
+    },
+    "/orders/{orderId}/documents/{docId}": {
+      "schema": { "$ref": "#/entities/OrderDocument" },
+      "description": "Uploaded document metadata attached to an order."
+    },
+    "/invoices/{invoiceId}": {
+      "schema": { "$ref": "#/entities/InvoiceRecord" },
+      "description": "Automatically issued invoices linked to orders."
+    },
+    "/botLogs/{logId}": {
+      "schema": { "$ref": "#/entities/BotLogEntry" },
+      "description": "Synced Bale Messenger bot conversations."
+    },
+    "/settings/{settingId}": {
+      "schema": { "$ref": "#/entities/ShopSettings" },
+      "description": "Non-secret shop profile and integration preferences."
+    },
+    "/publicOrders/{trackingCode}": {
+      "schema": { "$ref": "#/entities/PublicOrderStatus" },
+      "description": "Non-PII order status lookup keyed by trackingCode."
+    }
+  }
+}

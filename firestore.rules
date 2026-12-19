@@ -1,0 +1,413 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // --- Global Helpers ---
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerifiedUser() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isBootstrappedAdmin() {
+      return isVerifiedUser() && request.auth.token.email == 'gamearia053@gmail.com';
+    }
+
+    function isAdmin() {
+      return isBootstrappedAdmin() || (
+        isVerifiedUser() && exists(/databases/$(database)/documents/admins/$(request.auth.uid))
+      );
+    }
+
+    function isOptionalString(data, field, maxLen) {
+      return !(field in data) || (data[field] is string && data[field].size() <= maxLen);
+    }
+
+    function isOptionalNumber(data, field, minVal, maxVal) {
+      return !(field in data) || (data[field] is number && data[field] >= minVal && data[field] <= maxVal);
+    }
+
+    function isBoundedStringList(data, field, maxSize) {
+      return !(field in data) || (
+        data[field] is list &&
+        data[field].size() <= maxSize &&
+        (data[field].size() == 0 || (data[field][0] is string && data[field][0].size() <= 100))
+      );
+    }
+
+    // --- Validation Blueprints ---
+    function isValidAdminUser(data) {
+      return data.keys().hasAll(['email', 'role', 'createdAt']) &&
+        data.keys().hasOnly(['email', 'displayName', 'role', 'createdAt']) &&
+        data.email is string && data.email.size() >= 3 && data.email.size() <= 160 &&
+        isOptionalString(data, 'displayName', 120) &&
+        data.role in ['owner', 'operator'] &&
+        data.createdAt is timestamp;
+    }
+
+    function isValidService(data) {
+      return data.keys().hasAll(['title', 'category', 'price', 'active', 'createdAt', 'updatedAt']) &&
+        data.keys().hasOnly(['title', 'category', 'description', 'price', 'estimatedMinutes', 'requiredDocs', 'portalUrl', 'active', 'createdAt', 'updatedAt']) &&
+        data.title is string && data.title.size() >= 2 && data.title.size() <= 120 &&
+        data.category in ['ثبت‌نام', 'مالیات و بیمه', 'قضایی و اداری', 'دانشجویی و کنکور', 'خودرو و مسکن', 'تایپ و طراحی'] &&
+        isOptionalString(data, 'description', 600) &&
+        data.price is number && data.price >= 0 && data.price <= 500000000 &&
+        isOptionalNumber(data, 'estimatedMinutes', 1, 10080) &&
+        isBoundedStringList(data, 'requiredDocs', 10) &&
+        isOptionalString(data, 'portalUrl', 300) &&
+        data.active is bool &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidCustomer(data) {
+      return data.keys().hasAll(['fullName', 'phone', 'totalOrders', 'totalSpent', 'createdAt', 'updatedAt']) &&
+        data.keys().hasOnly(['fullName', 'phone', 'nationalCode', 'baleChatId', 'baleUsername', 'notes', 'totalOrders', 'totalSpent', 'createdAt', 'updatedAt']) &&
+        data.fullName is string && data.fullName.size() >= 2 && data.fullName.size() <= 120 &&
+        data.phone is string && data.phone.size() >= 7 && data.phone.size() <= 20 &&
+        isOptionalString(data, 'nationalCode', 10) &&
+        isOptionalString(data, 'baleChatId', 40) &&
+        isOptionalString(data, 'baleUsername', 80) &&
+        isOptionalString(data, 'notes', 500) &&
+        data.totalOrders is number && data.totalOrders >= 0 && data.totalOrders <= 100000 &&
+        data.totalSpent is number && data.totalSpent >= 0 && data.totalSpent <= 100000000000 &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidOrder(data) {
+      return data.keys().hasAll([
+          'trackingCode', 'customerName', 'customerPhone', 'serviceId', 'serviceTitle',
+          'source', 'status', 'paymentStatus', 'amount', 'discount', 'finalAmount',
+          'ownerId', 'createdAt', 'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'trackingCode', 'customerName', 'customerPhone', 'nationalCode', 'serviceId',
+          'serviceTitle', 'category', 'source', 'baleChatId', 'status', 'paymentStatus',
+          'amount', 'discount', 'finalAmount', 'authority', 'refId', 'invoiceId',
+          'invoiceNumber', 'notes', 'adminNotes', 'requiredDocs', 'ownerId',
+          'createdAt', 'updatedAt'
+        ]) &&
+        data.trackingCode is string && data.trackingCode.size() >= 6 && data.trackingCode.size() <= 24 &&
+        data.trackingCode.matches('^[A-Z0-9\\-]+$') &&
+        data.customerName is string && data.customerName.size() >= 2 && data.customerName.size() <= 120 &&
+        data.customerPhone is string && data.customerPhone.size() >= 7 && data.customerPhone.size() <= 20 &&
+        isOptionalString(data, 'nationalCode', 10) &&
+        isValidId(data.serviceId) &&
+        data.serviceTitle is string && data.serviceTitle.size() >= 2 && data.serviceTitle.size() <= 120 &&
+        isOptionalString(data, 'category', 60) &&
+        data.source in ['bale', 'portal', 'desk'] &&
+        isOptionalString(data, 'baleChatId', 40) &&
+        data.status in ['pending', 'awaiting_docs', 'awaiting_payment', 'in_progress', 'completed', 'cancelled'] &&
+        data.paymentStatus in ['unpaid', 'pending', 'paid', 'failed'] &&
+        data.amount is number && data.amount >= 0 && data.amount <= 500000000 &&
+        data.discount is number && data.discount >= 0 && data.discount <= data.amount &&
+        data.finalAmount is number && data.finalAmount >= 0 && data.finalAmount <= 500000000 &&
+        isOptionalString(data, 'authority', 120) &&
+        isOptionalString(data, 'refId', 120) &&
+        isOptionalString(data, 'invoiceId', 128) &&
+        isOptionalString(data, 'invoiceNumber', 40) &&
+        isOptionalString(data, 'notes', 1000) &&
+        isOptionalString(data, 'adminNotes', 1000) &&
+        isBoundedStringList(data, 'requiredDocs', 10) &&
+        isValidId(data.ownerId) &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidOrderDocument(data) {
+      return data.keys().hasAll(['fileName', 'mimeType', 'sizeBytes', 'downloadUrl', 'uploadedBy', 'createdAt']) &&
+        data.keys().hasOnly(['fileName', 'mimeType', 'sizeBytes', 'downloadUrl', 'docType', 'uploadedBy', 'aiSummary', 'createdAt']) &&
+        data.fileName is string && data.fileName.size() >= 1 && data.fileName.size() <= 200 &&
+        data.mimeType is string && data.mimeType.size() >= 3 && data.mimeType.size() <= 100 &&
+        data.sizeBytes is number && data.sizeBytes >= 0 && data.sizeBytes <= 20971520 &&
+        data.downloadUrl is string && data.downloadUrl.size() >= 1 && data.downloadUrl.size() <= 400 &&
+        isOptionalString(data, 'docType', 80) &&
+        isValidId(data.uploadedBy) &&
+        isOptionalString(data, 'aiSummary', 1000) &&
+        data.createdAt is timestamp;
+    }
+
+    function isValidInvoice(data) {
+      return data.keys().hasAll([
+          'invoiceNumber', 'orderId', 'trackingCode', 'customerName', 'serviceTitle',
+          'unitPrice', 'discount', 'taxPercent', 'taxAmount', 'totalAmount',
+          'paymentStatus', 'paymentMethod', 'ownerId', 'issuedAt', 'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'invoiceNumber', 'orderId', 'trackingCode', 'customerName', 'customerPhone',
+          'nationalCode', 'serviceTitle', 'unitPrice', 'discount', 'taxPercent',
+          'taxAmount', 'totalAmount', 'paymentStatus', 'paymentMethod', 'refId',
+          'ownerId', 'issuedAt', 'updatedAt'
+        ]) &&
+        data.invoiceNumber is string && data.invoiceNumber.size() >= 4 && data.invoiceNumber.size() <= 40 &&
+        isValidId(data.orderId) &&
+        data.trackingCode is string && data.trackingCode.size() >= 6 && data.trackingCode.size() <= 24 &&
+        data.customerName is string && data.customerName.size() >= 2 && data.customerName.size() <= 120 &&
+        isOptionalString(data, 'customerPhone', 20) &&
+        isOptionalString(data, 'nationalCode', 10) &&
+        data.serviceTitle is string && data.serviceTitle.size() >= 2 && data.serviceTitle.size() <= 120 &&
+        data.unitPrice is number && data.unitPrice >= 0 && data.unitPrice <= 500000000 &&
+        data.discount is number && data.discount >= 0 && data.discount <= data.unitPrice &&
+        data.taxPercent is number && data.taxPercent >= 0 && data.taxPercent <= 30 &&
+        data.taxAmount is number && data.taxAmount >= 0 && data.taxAmount <= 150000000 &&
+        data.totalAmount is number && data.totalAmount >= 0 && data.totalAmount <= 650000000 &&
+        data.paymentStatus in ['unpaid', 'pending', 'paid', 'failed'] &&
+        data.paymentMethod in ['gateway', 'card_to_card', 'cash', 'bale_pay'] &&
+        isOptionalString(data, 'refId', 120) &&
+        isValidId(data.ownerId) &&
+        data.issuedAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidBotLog(data) {
+      return data.keys().hasAll(['chatId', 'senderName', 'direction', 'messageType', 'text', 'createdAt']) &&
+        data.keys().hasOnly(['chatId', 'senderName', 'username', 'direction', 'messageType', 'text', 'fileId', 'fileName', 'orderId', 'createdAt']) &&
+        data.chatId is string && data.chatId.size() >= 1 && data.chatId.size() <= 40 &&
+        data.senderName is string && data.senderName.size() >= 1 && data.senderName.size() <= 120 &&
+        isOptionalString(data, 'username', 80) &&
+        data.direction in ['in', 'out'] &&
+        data.messageType in ['text', 'photo', 'document'] &&
+        data.text is string && data.text.size() <= 2000 &&
+        isOptionalString(data, 'fileId', 200) &&
+        isOptionalString(data, 'fileName', 200) &&
+        isOptionalString(data, 'orderId', 128) &&
+        data.createdAt is timestamp;
+    }
+
+    function isValidSettings(data) {
+      return data.keys().hasAll(['shopName', 'taxPercent', 'autoIssueInvoice', 'paymentProvider', 'updatedAt']) &&
+        data.keys().hasOnly([
+          'shopName', 'managerName', 'phone', 'address', 'economicCode', 'postalCode',
+          'taxPercent', 'autoIssueInvoice', 'invoiceFooter', 'baleBotUsername',
+          'welcomeMessage', 'paymentProvider', 'cardNumber', 'cardHolder',
+          'aiSystemTone', 'updatedAt'
+        ]) &&
+        data.shopName is string && data.shopName.size() >= 2 && data.shopName.size() <= 120 &&
+        isOptionalString(data, 'managerName', 120) &&
+        isOptionalString(data, 'phone', 30) &&
+        isOptionalString(data, 'address', 300) &&
+        isOptionalString(data, 'economicCode', 40) &&
+        isOptionalString(data, 'postalCode', 20) &&
+        data.taxPercent is number && data.taxPercent >= 0 && data.taxPercent <= 30 &&
+        data.autoIssueInvoice is bool &&
+        isOptionalString(data, 'invoiceFooter', 400) &&
+        isOptionalString(data, 'baleBotUsername', 80) &&
+        isOptionalString(data, 'welcomeMessage', 600) &&
+        data.paymentProvider in ['zarinpal', 'bale_pay', 'card_to_card'] &&
+        isOptionalString(data, 'cardNumber', 30) &&
+        isOptionalString(data, 'cardHolder', 100) &&
+        isOptionalString(data, 'aiSystemTone', 400) &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidPublicOrder(data) {
+      return data.keys().hasAll(['trackingCode', 'serviceTitle', 'status', 'paymentStatus', 'finalAmount', 'updatedAt']) &&
+        data.keys().hasOnly(['trackingCode', 'serviceTitle', 'status', 'paymentStatus', 'finalAmount', 'invoiceNumber', 'updatedAt']) &&
+        data.trackingCode is string && data.trackingCode.size() >= 6 && data.trackingCode.size() <= 24 &&
+        data.trackingCode.matches('^[A-Z0-9\\-]+$') &&
+        data.serviceTitle is string && data.serviceTitle.size() >= 2 && data.serviceTitle.size() <= 120 &&
+        data.status in ['pending', 'awaiting_docs', 'awaiting_payment', 'in_progress', 'completed', 'cancelled'] &&
+        data.paymentStatus in ['unpaid', 'pending', 'paid', 'failed'] &&
+        data.finalAmount is number && data.finalAmount >= 0 && data.finalAmount <= 500000000 &&
+        isOptionalString(data, 'invoiceNumber', 40) &&
+        data.updatedAt is timestamp;
+    }
+
+    // --- Collection Rules ---
+    match /test/connection {
+      allow get: if true;
+    }
+
+    match /admins/{adminId} {
+      allow get: if isValidId(adminId) && (isAdmin() || (isVerifiedUser() && request.auth.uid == adminId));
+      allow list: if isAdmin();
+      allow create: if isAdmin() && isValidId(adminId) && isValidAdminUser(incoming()) && incoming().createdAt == request.time;
+      allow update: if isAdmin() && isValidId(adminId) && isValidAdminUser(incoming()) &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'role']);
+      allow delete: if isBootstrappedAdmin() && isValidId(adminId);
+    }
+
+    // Non-PII public catalog of active cafenet services
+    match /services/{serviceId} {
+      allow get: if isValidId(serviceId) && (resource.data.active == true || isAdmin());
+      allow list: if resource.data.active == true || isAdmin();
+      allow create: if isAdmin() && isValidId(serviceId) && isValidService(incoming()) &&
+        incoming().createdAt == request.time && incoming().updatedAt == request.time;
+      allow update: if isAdmin() && isValidId(serviceId) && isValidService(incoming()) &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time &&
+        incoming().diff(existing()).affectedKeys().hasOnly([
+          'title', 'category', 'description', 'price', 'estimatedMinutes',
+          'requiredDocs', 'portalUrl', 'active', 'updatedAt'
+        ]);
+      allow delete: if isAdmin() && isValidId(serviceId);
+    }
+
+    // Customer PII records — strictly admin-only
+    match /customers/{customerId} {
+      allow get: if isAdmin() && isValidId(customerId);
+      allow list: if isAdmin();
+      allow create: if isAdmin() && isValidId(customerId) && isValidCustomer(incoming()) &&
+        incoming().createdAt == request.time && incoming().updatedAt == request.time;
+      allow update: if isAdmin() && isValidId(customerId) && isValidCustomer(incoming()) &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time &&
+        incoming().diff(existing()).affectedKeys().hasOnly([
+          'fullName', 'phone', 'nationalCode', 'baleChatId', 'baleUsername',
+          'notes', 'totalOrders', 'totalSpent', 'updatedAt'
+        ]);
+      allow delete: if isAdmin() && isValidId(customerId);
+    }
+
+    // Orders (PII) — admin has full access; verified owner can create pending order & view own
+    match /orders/{orderId} {
+      allow get: if isValidId(orderId) && (isAdmin() || (isVerifiedUser() && existing().ownerId == request.auth.uid));
+      allow list: if isAdmin() || (isVerifiedUser() && resource.data.ownerId == request.auth.uid);
+      allow create: if isValidId(orderId) && isValidOrder(incoming()) &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time &&
+        exists(/databases/$(database)/documents/services/$(incoming().serviceId)) && (
+          isAdmin() || (
+            isVerifiedUser() &&
+            incoming().ownerId == request.auth.uid &&
+            incoming().status == 'pending' &&
+            incoming().paymentStatus == 'unpaid' &&
+            incoming().discount == 0 &&
+            incoming().source == 'portal'
+          )
+        );
+      allow update: if isValidId(orderId) && isValidOrder(incoming()) &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().ownerId == existing().ownerId &&
+        incoming().updatedAt == request.time && (
+          (isAdmin() && incoming().diff(existing()).affectedKeys().hasOnly([
+            'customerName', 'customerPhone', 'nationalCode', 'status', 'paymentStatus',
+            'amount', 'discount', 'finalAmount', 'authority', 'refId', 'invoiceId',
+            'invoiceNumber', 'notes', 'adminNotes', 'requiredDocs', 'baleChatId', 'updatedAt'
+          ])) ||
+          (isVerifiedUser() &&
+            existing().ownerId == request.auth.uid &&
+            existing().status != 'completed' &&
+            existing().status != 'cancelled' &&
+            incoming().diff(existing()).affectedKeys().hasOnly(['notes', 'updatedAt']))
+        );
+      allow delete: if isAdmin() && isValidId(orderId);
+
+      // Master Gate on uploaded documents subcollection
+      match /documents/{docId} {
+        allow get: if isValidId(orderId) && isValidId(docId) && (
+          isAdmin() || (
+            isVerifiedUser() &&
+            get(/databases/$(database)/documents/orders/$(orderId)).data.ownerId == request.auth.uid
+          )
+        );
+        allow list: if isAdmin() || (
+          isVerifiedUser() &&
+          get(/databases/$(database)/documents/orders/$(orderId)).data.ownerId == request.auth.uid
+        );
+        allow create: if isValidId(orderId) && isValidId(docId) && isValidOrderDocument(incoming()) &&
+          incoming().createdAt == request.time && (
+            isAdmin() || (
+              isVerifiedUser() &&
+              incoming().uploadedBy == request.auth.uid &&
+              get(/databases/$(database)/documents/orders/$(orderId)).data.ownerId == request.auth.uid
+            )
+          );
+        allow update: if isAdmin() && isValidId(orderId) && isValidId(docId) && isValidOrderDocument(incoming()) &&
+          incoming().createdAt == existing().createdAt &&
+          incoming().uploadedBy == existing().uploadedBy &&
+          incoming().diff(existing()).affectedKeys().hasOnly(['docType', 'aiSummary']);
+        allow delete: if isAdmin() && isValidId(orderId) && isValidId(docId);
+      }
+    }
+
+    // Invoices — admin manages all; verified owner can read own invoice
+    match /invoices/{invoiceId} {
+      allow get: if isValidId(invoiceId) && (isAdmin() || (isVerifiedUser() && existing().ownerId == request.auth.uid));
+      allow list: if isAdmin() || (isVerifiedUser() && resource.data.ownerId == request.auth.uid);
+      allow create: if isAdmin() && isValidId(invoiceId) && isValidInvoice(incoming()) &&
+        incoming().issuedAt == request.time && incoming().updatedAt == request.time &&
+        exists(/databases/$(database)/documents/orders/$(incoming().orderId));
+      allow update: if isAdmin() && isValidId(invoiceId) && isValidInvoice(incoming()) &&
+        incoming().issuedAt == existing().issuedAt &&
+        incoming().orderId == existing().orderId &&
+        incoming().ownerId == existing().ownerId &&
+        incoming().updatedAt == request.time &&
+        incoming().diff(existing()).affectedKeys().hasOnly([
+          'paymentStatus', 'paymentMethod', 'refId', 'updatedAt'
+        ]);
+      allow delete: if isAdmin() && isValidId(invoiceId);
+    }
+
+    // Bale Messenger bot synced logs — admin-only
+    match /botLogs/{logId} {
+      allow get: if isAdmin() && isValidId(logId);
+      allow list: if isAdmin();
+      allow create: if isAdmin() && isValidId(logId) && isValidBotLog(incoming()) &&
+        incoming().createdAt == request.time;
+      allow update: if isAdmin() && isValidId(logId) && isValidBotLog(incoming()) &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().diff(existing()).affectedKeys().hasOnly(['orderId', 'text']);
+      allow delete: if isAdmin() && isValidId(logId);
+    }
+
+    // Non-secret shop & invoicing settings — admin-only
+    match /settings/{settingId} {
+      allow get: if isAdmin() && isValidId(settingId);
+      allow list: if isAdmin();
+      allow create: if isAdmin() && isValidId(settingId) && isValidSettings(incoming()) &&
+        incoming().updatedAt == request.time;
+      allow update: if isAdmin() && isValidId(settingId) && isValidSettings(incoming()) &&
+        incoming().updatedAt == request.time &&
+        incoming().diff(existing()).affectedKeys().hasOnly([
+          'shopName', 'managerName', 'phone', 'address', 'economicCode', 'postalCode',
+          'taxPercent', 'autoIssueInvoice', 'invoiceFooter', 'baleBotUsername',
+          'welcomeMessage', 'paymentProvider', 'cardNumber', 'cardHolder',
+          'aiSystemTone', 'updatedAt'
+        ]);
+      allow delete: if isAdmin() && isValidId(settingId);
+    }
+
+    // Non-PII public order tracking projection (exact get only, no list enumeration)
+    match /publicOrders/{trackingCode} {
+      allow get: if isValidId(trackingCode);
+      allow list: if false;
+      allow create: if isValidId(trackingCode) && isValidPublicOrder(incoming()) &&
+        incoming().trackingCode == trackingCode &&
+        incoming().updatedAt == request.time && (
+          isAdmin() || (
+            isVerifiedUser() &&
+            incoming().status == 'pending' &&
+            incoming().paymentStatus == 'unpaid'
+          )
+        );
+      allow update: if isAdmin() && isValidId(trackingCode) && isValidPublicOrder(incoming()) &&
+        incoming().trackingCode == existing().trackingCode &&
+        incoming().updatedAt == request.time &&
+        incoming().diff(existing()).affectedKeys().hasOnly([
+          'serviceTitle', 'status', 'paymentStatus', 'finalAmount', 'invoiceNumber', 'updatedAt'
+        ]);
+      allow delete: if isAdmin() && isValidId(trackingCode);
+    }
+  }
+}

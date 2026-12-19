@@ -1,0 +1,6 @@
+{
+  "name": "کافی‌نت‌یار — مدیریت هوشمند کافی‌نت",
+  "description": "نرم‌افزار جامع و همیشه آنلاین مدیریت خدمات کافی‌نت با اتصال به ربات پیام‌رسان بله، درگاه پرداخت بانکی، صدور خودکار فاکتور و دستیار هوش مصنوعی",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
