@@ -1,0 +1,305 @@
+<!doctype html>
+<html lang="fa" dir="rtl">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'self'; style-src 'self' 'unsafe-inline'; script-src 'self' 'unsafe-inline'; img-src 'self' data:;"
+    />
+    <title>کافی‌نت‌یار — اتصال به سرور آنلاین</title>
+    <style>
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        margin: 0;
+        min-height: 100vh;
+        font-family: "Vazirmatn", "Segoe UI", Tahoma, sans-serif;
+        background: #f4f6f9;
+        color: #0f172a;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        padding: 24px;
+      }
+      .card {
+        width: 100%;
+        max-width: 480px;
+        background: #ffffff;
+        border: 1px solid #e2e8f0;
+        border-radius: 16px;
+        padding: 32px;
+        box-shadow: 0 10px 30px rgba(15, 23, 42, 0.06);
+      }
+      .brand {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        margin-bottom: 20px;
+      }
+      .brand-badge {
+        width: 42px;
+        height: 42px;
+        border-radius: 12px;
+        background: #0f172a;
+        color: #ffffff;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-weight: 700;
+        font-size: 18px;
+      }
+      h1 {
+        margin: 0;
+        font-size: 20px;
+        font-weight: 700;
+      }
+      .subtitle {
+        margin: 2px 0 0;
+        font-size: 12px;
+        color: #64748b;
+      }
+      .notice {
+        display: none;
+        margin-bottom: 16px;
+        padding: 12px 14px;
+        border-radius: 10px;
+        background: #fef2f2;
+        border: 1px solid #fecaca;
+        color: #991b1b;
+        font-size: 12px;
+        line-height: 1.7;
+      }
+      .notice.show {
+        display: block;
+      }
+      .desc {
+        margin: 0 0 18px;
+        font-size: 13px;
+        line-height: 1.8;
+        color: #334155;
+      }
+      label {
+        display: block;
+        font-size: 12px;
+        font-weight: 600;
+        margin-bottom: 6px;
+        color: #1e293b;
+      }
+      input[type="url"] {
+        width: 100%;
+        padding: 11px 13px;
+        border: 1px solid #cbd5e1;
+        border-radius: 10px;
+        font-size: 13px;
+        font-family: "Consolas", "Courier New", monospace;
+        direction: ltr;
+        text-align: left;
+        outline: none;
+        transition: border-color 0.15s;
+      }
+      input[type="url"]:focus {
+        border-color: #0f766e;
+        box-shadow: 0 0 0 3px rgba(15, 118, 110, 0.12);
+      }
+      .actions {
+        display: flex;
+        flex-direction: column;
+        gap: 10px;
+        margin-top: 18px;
+      }
+      button {
+        width: 100%;
+        padding: 11px 16px;
+        border-radius: 10px;
+        font-size: 13px;
+        font-weight: 600;
+        font-family: inherit;
+        cursor: pointer;
+        border: 1px solid transparent;
+        transition: background 0.15s, border-color 0.15s;
+      }
+      .btn-primary {
+        background: #0f766e;
+        color: #ffffff;
+      }
+      .btn-primary:hover {
+        background: #115e59;
+      }
+      .btn-secondary {
+        background: #ffffff;
+        color: #0f172a;
+        border-color: #cbd5e1;
+      }
+      .btn-secondary:hover {
+        background: #f8fafc;
+      }
+      .btn-link {
+        background: transparent;
+        color: #475569;
+        font-weight: 500;
+        font-size: 12px;
+        padding: 8px;
+      }
+      .btn-link:hover {
+        color: #0f172a;
+      }
+      .err {
+        display: none;
+        margin-top: 8px;
+        font-size: 12px;
+        color: #b91c1c;
+      }
+      .err.show {
+        display: block;
+      }
+      .row {
+        display: flex;
+        gap: 8px;
+      }
+    </style>
+  </head>
+  <body>
+    <main class="card">
+      <div class="brand">
+        <div class="brand-badge">ک</div>
+        <div>
+          <h1 id="app-title">کافی‌نت‌یار</h1>
+          <p class="subtitle">نسخه دسکتاپ ویندوز</p>
+        </div>
+      </div>
+
+      <div id="offline-notice" class="notice"></div>
+
+      <p class="desc">
+        برای فعال‌سازی ورود با حساب گوگل، اتصال ربات بله، درگاه بانکی و همگام‌سازی سفارش‌ها، آدرس آنلاین سامانه را وارد کنید یا فایل تنظیمات <strong>windows-config.json</strong> را بارگذاری نمایید.
+      </p>
+
+      <form id="connect-form">
+        <label for="server-url">آدرس سرور آنلاین (URL)</label>
+        <input
+          id="server-url"
+          type="url"
+          placeholder="https://example.run.app"
+          autocomplete="url"
+          spellcheck="false"
+          required
+        />
+        <div id="form-error" class="err"></div>
+
+        <div class="actions">
+          <button type="submit" class="btn-primary">ذخیره و اتصال به سامانه</button>
+          <div class="row">
+            <button type="button" id="retry-btn" class="btn-secondary" style="display: none;">
+              تلاش مجدد
+            </button>
+            <button type="button" id="import-btn" class="btn-secondary">
+              بارگذاری windows-config.json
+            </button>
+          </div>
+          <div class="row">
+            <button type="button" id="local-btn" class="btn-link">
+              باز کردن رابط کاربری محلی
+            </button>
+            <button type="button" id="update-btn" class="btn-link">
+              بررسی بروزرسانی
+            </button>
+          </div>
+          <div id="version-label" style="text-align:center;font-size:11px;color:#94a3b8;font-family:Consolas,monospace;direction:ltr;"></div>
+        </div>
+      </form>
+    </main>
+
+    <script>
+      (async function () {
+        const api = window.cafenetDesktop;
+        const form = document.getElementById('connect-form');
+        const urlInput = document.getElementById('server-url');
+        const errBox = document.getElementById('form-error');
+        const noticeBox = document.getElementById('offline-notice');
+        const titleEl = document.getElementById('app-title');
+        const retryBtn = document.getElementById('retry-btn');
+        const importBtn = document.getElementById('import-btn');
+        const localBtn = document.getElementById('local-btn');
+
+        function showError(msg) {
+          errBox.textContent = msg;
+          errBox.classList.add('show');
+        }
+
+        function clearError() {
+          errBox.textContent = '';
+          errBox.classList.remove('show');
+        }
+
+        if (api && typeof api.getState === 'function') {
+          try {
+            const state = await api.getState();
+            if (state.appName) {
+              titleEl.textContent = state.appName;
+            }
+            if (state.serverUrl) {
+              urlInput.value = state.serverUrl;
+              retryBtn.style.display = 'block';
+            }
+            if (state.lastError) {
+              noticeBox.textContent = state.lastError;
+              noticeBox.classList.add('show');
+            }
+          } catch {
+            // Keep default form state
+          }
+        }
+
+        form.addEventListener('submit', async (e) => {
+          e.preventDefault();
+          clearError();
+          const raw = urlInput.value.trim();
+          if (!raw) {
+            showError('لطفاً آدرس سرور آنلاین را وارد کنید.');
+            return;
+          }
+          if (!api || typeof api.saveServerUrl !== 'function') return;
+          const res = await api.saveServerUrl(raw);
+          if (res && !res.ok) {
+            showError(res.error || 'آدرس واردشده معتبر نیست.');
+          }
+        });
+
+        retryBtn.addEventListener('click', () => {
+          if (api && typeof api.retryConnection === 'function') {
+            api.retryConnection();
+          }
+        });
+
+        importBtn.addEventListener('click', () => {
+          if (api && typeof api.pickConfigFile === 'function') {
+            api.pickConfigFile();
+          }
+        });
+
+        localBtn.addEventListener('click', () => {
+          if (api && typeof api.openLocalMode === 'function') {
+            api.openLocalMode();
+          }
+        });
+
+        const updateBtn = document.getElementById('update-btn');
+        const versionLabel = document.getElementById('version-label');
+        if (updateBtn) {
+          updateBtn.addEventListener('click', () => {
+            if (api && typeof api.checkForUpdates === 'function') {
+              api.checkForUpdates();
+            }
+          });
+        }
+        if (api && typeof api.getDesktopVersion === 'function' && versionLabel) {
+          api.getDesktopVersion().then((v) => {
+            if (v) versionLabel.textContent = 'v' + v;
+          }).catch(() => {});
+        }
+      })();
+    </script>
+  </body>
+</html>

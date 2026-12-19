@@ -7,6 +7,7 @@ import {
   FileJson,
   GitBranch,
   Monitor,
+  RefreshCw,
   Save,
   XCircle,
 } from 'lucide-react';
@@ -23,7 +24,30 @@ interface Props {
 export function SettingsView({ settings, integrations, onNotify }: Props) {
   const [form, setForm] = useState<ShopSettings>(settings);
   const [saving, setSaving] = useState(false);
+  const [desktopVersion, setDesktopVersion] = useState<string>('');
   const { isInstallable, isInstalled, install } = usePWAInstall();
+
+  const desktopApi =
+    typeof window !== 'undefined'
+      ? (
+          window as unknown as {
+            cafenetDesktop?: {
+              isDesktopApp?: boolean;
+              getDesktopVersion?: () => Promise<string>;
+              checkForUpdates?: () => Promise<void>;
+            };
+          }
+        ).cafenetDesktop
+      : undefined;
+
+  useEffect(() => {
+    if (desktopApi?.isDesktopApp && desktopApi.getDesktopVersion) {
+      desktopApi
+        .getDesktopVersion()
+        .then((v) => setDesktopVersion(v || ''))
+        .catch(() => {});
+    }
+  }, [desktopApi]);
 
   useEffect(() => {
     setForm(settings);
@@ -121,6 +145,38 @@ export function SettingsView({ settings, integrations, onNotify }: Props) {
 
   return (
     <div className="space-y-6 max-w-4xl">
+      {/* In-app Windows Auto-Update Card (shown inside Electron Desktop App) */}
+      {desktopApi?.isDesktopApp && (
+        <section className="bg-white border border-teal-200 rounded-xl p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+          <div className="flex items-start gap-3">
+            <div className="w-10 h-10 rounded-lg bg-teal-50 text-teal-700 flex items-center justify-center shrink-0">
+              <RefreshCw className="w-5 h-5" />
+            </div>
+            <div>
+              <h2 className="text-base font-semibold text-slate-900">
+                بروزرسانی خودکار نسخه ویندوز
+                {desktopVersion && (
+                  <span className="mr-2 text-xs font-mono font-normal text-slate-500">
+                    (v{desktopVersion})
+                  </span>
+                )}
+              </h2>
+              <p className="text-xs text-slate-600 mt-1 leading-relaxed">
+                هر نسخه جدیدی که در گیت‌هاب منتشر شود، مستقیم از همین‌جا بدون نیاز به دانلود دستی دریافت و نصب می‌شود.
+              </p>
+            </div>
+          </div>
+          <button
+            type="button"
+            onClick={() => desktopApi.checkForUpdates?.()}
+            className="inline-flex items-center justify-center gap-1.5 px-4 py-2.5 rounded-lg bg-teal-700 text-white text-xs font-medium hover:bg-teal-800 whitespace-nowrap shrink-0"
+          >
+            <RefreshCw className="w-4 h-4" />
+            بررسی و بروزرسانی
+          </button>
+        </section>
+      )}
+
       {/* GitHub Windows .exe Export Card */}
       <section className="bg-white border border-slate-200 rounded-xl p-6 space-y-4">
         <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-4">

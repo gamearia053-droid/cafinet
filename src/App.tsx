@@ -28,6 +28,9 @@ import {
   WifiOff,
   X,
 } from 'lucide-react';
+import brandMarkImg from './assets/images/cafenet_brand_mark_1797677280877.jpg';
+import heroDeskImg from './assets/images/hero_cafenet_desk_1797677281426.jpg';
+import adminAvatarImg from './assets/images/avatar_admin_1797677281970.jpg';
 import { AIAssistantView } from './components/AIAssistantView';
 import { BaleBotView } from './components/BaleBotView';
 import { CustomerPortalView } from './components/CustomerPortalView';
@@ -379,7 +382,7 @@ export default function App() {
             <div className="max-w-md w-full mx-auto space-y-8">
               <div className="flex items-center gap-3">
                 <img
-                  src="/src/assets/images/cafenet_brand_mark_1797677280877.jpg"
+                  src={brandMarkImg}
                   alt="لوگوی کافی‌نت‌یار"
                   referrerPolicy="no-referrer"
                   className="w-11 h-11 rounded-xl object-cover border border-slate-200"
@@ -431,7 +434,7 @@ export default function App() {
 
           <div className="hidden lg:block relative bg-slate-900 overflow-hidden">
             <img
-              src="/src/assets/images/hero_cafenet_desk_1797677281426.jpg"
+              src={heroDeskImg}
               alt="میز کار دیجیتال کافی‌نت‌یار"
               referrerPolicy="no-referrer"
               className="w-full h-full object-cover"
@@ -471,7 +474,7 @@ export default function App() {
           <div className="h-16 px-5 flex items-center justify-between border-b border-slate-800">
             <div className="flex items-center gap-2.5 min-w-0">
               <img
-                src="/src/assets/images/cafenet_brand_mark_1797677280877.jpg"
+                src={brandMarkImg}
                 alt="کافی‌نت‌یار"
                 referrerPolicy="no-referrer"
                 className="w-8 h-8 rounded-lg object-cover shrink-0"
@@ -521,7 +524,7 @@ export default function App() {
 
             <div className="flex items-center gap-2.5 px-3 py-2">
               <img
-                src="/src/assets/images/avatar_admin_1797677281970.jpg"
+                src={adminAvatarImg}
                 alt="مدیر دفتر"
                 referrerPolicy="no-referrer"
                 className="w-8 h-8 rounded-full object-cover shrink-0 border border-slate-700"

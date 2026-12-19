@@ -1,0 +1,99 @@
+<!doctype html>
+<html lang="fa" dir="rtl">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'self'; style-src 'self' 'unsafe-inline'; script-src 'self' 'unsafe-inline';"
+    />
+    <title>بروزرسانی کافی‌نت‌یار</title>
+    <style>
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        margin: 0;
+        min-height: 100vh;
+        background: #f4f6f9;
+        color: #0f172a;
+        font-family: "Vazirmatn", "Segoe UI", Tahoma, sans-serif;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        padding: 20px;
+      }
+      .box {
+        width: 100%;
+        background: #ffffff;
+        border: 1px solid #e2e8f0;
+        border-radius: 14px;
+        padding: 20px 22px;
+        box-shadow: 0 8px 24px rgba(15, 23, 42, 0.06);
+      }
+      h1 {
+        margin: 0 0 6px;
+        font-size: 15px;
+        font-weight: 700;
+      }
+      .status {
+        margin: 0 0 14px;
+        font-size: 12px;
+        color: #475569;
+        line-height: 1.6;
+      }
+      .track {
+        width: 100%;
+        height: 10px;
+        background: #e2e8f0;
+        border-radius: 999px;
+        overflow: hidden;
+      }
+      .fill {
+        width: 0%;
+        height: 100%;
+        background: #0f766e;
+        border-radius: 999px;
+        transition: width 0.2s ease;
+      }
+      .meta {
+        margin-top: 8px;
+        display: flex;
+        justify-content: space-between;
+        font-size: 11px;
+        color: #64748b;
+        font-family: "Consolas", "Courier New", monospace;
+        direction: ltr;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="box">
+      <h1 id="title">در حال دانلود بروزرسانی...</h1>
+      <p id="status" class="status">لطفاً صبر کنید؛ پس از پایان دانلود، برنامه خودکار نصب و راه‌اندازی می‌شود.</p>
+      <div class="track">
+        <div id="fill" class="fill"></div>
+      </div>
+      <div class="meta">
+        <span id="bytes">0 MB</span>
+        <span id="percent">0%</span>
+      </div>
+    </div>
+    <script>
+      window.addEventListener('message', (event) => {
+        const data = event.data;
+        if (!data || typeof data !== 'object') return;
+        if (typeof data.title === 'string') document.getElementById('title').textContent = data.title;
+        if (typeof data.status === 'string') document.getElementById('status').textContent = data.status;
+        if (typeof data.percent === 'number') {
+          const p = Math.max(0, Math.min(100, Math.round(data.percent)));
+          document.getElementById('fill').style.width = p + '%';
+          document.getElementById('percent').textContent = p + '%';
+        }
+        if (typeof data.bytes === 'string') {
+          document.getElementById('bytes').textContent = data.bytes;
+        }
+      });
+    </script>
+  </body>
+</html>

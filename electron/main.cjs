@@ -1,6 +1,8 @@
-const { app, BrowserWindow, Menu, Tray, shell, nativeImage, dialog } = require('electron');
+const { app, BrowserWindow, Menu, Tray, shell, nativeImage, dialog, ipcMain } = require('electron');
 const path = require('path');
 const fs = require('fs');
+const { pathToFileURL } = require('url');
+const { readUpdateMeta, checkForUpdates } = require('./updater.cjs');
 
 const DEFAULT_CONFIG = {
   appName: 'کافی‌نت‌یار',
@@ -14,9 +16,28 @@ const DEFAULT_CONFIG = {
 let mainWindow = null;
 let tray = null;
 let isQuitting = false;
+let lastError = '';
+
+const CONNECT_PAGE = path.join(__dirname, 'connect.html');
+const CONNECT_PAGE_URL = pathToFileURL(CONNECT_PAGE).href;
 
 function getConfigPath() {
   return path.join(app.getPath('userData'), 'windows-config.json');
+}
+
+function isValidHttpUrl(raw) {
+  if (!raw || typeof raw !== 'string') return false;
+  try {
+    const parsed = new URL(raw.trim());
+    return parsed.protocol === 'https:' || parsed.protocol === 'http:';
+  } catch {
+    return false;
+  }
+}
+
+function isTrustedConnectSender(event) {
+  const frameUrl = event?.senderFrame?.url || '';
+  return frameUrl === CONNECT_PAGE_URL || frameUrl.startsWith(`${CONNECT_PAGE_URL}?`);
 }
 
 function loadConfig() {
@@ -33,7 +54,7 @@ function loadConfig() {
           if (typeof raw.appName === 'string' && raw.appName.trim()) {
             merged.appName = raw.appName.trim().slice(0, 80);
           }
-          if (typeof raw.serverUrl === 'string' && isValidHttpUrl(raw.serverUrl.trim())) {
+          if (typeof raw.serverUrl === 'string' && isValidHttpUrl(raw.serverUrl)) {
             merged.serverUrl = raw.serverUrl.trim();
           }
           if (typeof raw.minimizeToTray === 'boolean') {
@@ -55,16 +76,6 @@ function saveConfig(next) {
   const cfgPath = getConfigPath();
   fs.mkdirSync(path.dirname(cfgPath), { recursive: true });
   fs.writeFileSync(cfgPath, JSON.stringify(next, null, 2), 'utf8');
-}
-
-function isValidHttpUrl(raw) {
-  if (!raw) return false;
-  try {
-    const parsed = new URL(raw);
-    return parsed.protocol === 'https:' || parsed.protocol === 'http:';
-  } catch {
-    return false;
-  }
 }
 
 function createAppIcon() {
@@ -90,6 +101,26 @@ function applyAutoLaunch(enabled) {
   }
 }
 
+function showConnectPage(errorMessage = '') {
+  lastError = errorMessage;
+  if (!mainWindow) return;
+  if (fs.existsSync(CONNECT_PAGE)) {
+    mainWindow.loadFile(CONNECT_PAGE).catch(() => {
+      openLocalBundle();
+    });
+  } else {
+    openLocalBundle();
+  }
+}
+
+function openLocalBundle() {
+  if (!mainWindow) return;
+  const localIndex = path.join(__dirname, '..', 'dist', 'index.html');
+  if (fs.existsSync(localIndex)) {
+    mainWindow.loadFile(localIndex);
+  }
+}
+
 function createTray(cfg) {
   if (tray) return;
   tray = new Tray(createAppIcon());
@@ -105,7 +136,15 @@ function createTray(cfg) {
       },
     },
     {
-      label: 'تنظیمات آدرس سرور',
+      label: 'بررسی بروزرسانی نرم‌افزار',
+      click: () => triggerUpdateCheck(false),
+    },
+    {
+      label: 'تنظیم آدرس سرور آنلاین',
+      click: () => showConnectPage(''),
+    },
+    {
+      label: 'بارگذاری فایل windows-config.json',
       click: () => promptServerConfig(),
     },
     { type: 'separator' },
@@ -138,8 +177,8 @@ async function promptServerConfig() {
     const incoming = JSON.parse(fs.readFileSync(result.filePaths[0], 'utf8'));
     const next = {
       ...cfg,
-      appName: typeof incoming.appName === 'string' && incoming.appName.trim() ? incoming.appName.trim() : cfg.appName,
-      serverUrl: typeof incoming.serverUrl === 'string' && isValidHttpUrl(incoming.serverUrl.trim()) ? incoming.serverUrl.trim() : cfg.serverUrl,
+      appName: typeof incoming.appName === 'string' && incoming.appName.trim() ? incoming.appName.trim().slice(0, 80) : cfg.appName,
+      serverUrl: typeof incoming.serverUrl === 'string' && isValidHttpUrl(incoming.serverUrl) ? incoming.serverUrl.trim() : cfg.serverUrl,
       minimizeToTray: typeof incoming.minimizeToTray === 'boolean' ? incoming.minimizeToTray : cfg.minimizeToTray,
       autoLaunch: typeof incoming.autoLaunch === 'boolean' ? incoming.autoLaunch : cfg.autoLaunch,
     };
@@ -148,7 +187,7 @@ async function promptServerConfig() {
     loadTargetContent(next);
     dialog.showMessageBox(mainWindow, {
       type: 'info',
-      title: 'کافی‌نت‌یار',
+      title: next.appName,
       message: 'تنظیمات ویندوز با موفقیت اعمال شد.',
     });
   } catch {
@@ -158,19 +197,70 @@ async function promptServerConfig() {
 
 function loadTargetContent(cfg) {
   if (!mainWindow) return;
+  lastError = '';
   if (cfg.serverUrl && isValidHttpUrl(cfg.serverUrl)) {
     mainWindow.loadURL(cfg.serverUrl).catch(() => {
-      const localIndex = path.join(__dirname, '..', 'dist', 'index.html');
-      if (fs.existsSync(localIndex)) {
-        mainWindow.loadFile(localIndex);
-      }
+      showConnectPage('امکان اتصال به آدرس سرور وجود ندارد. اتصال اینترنت یا صحت آدرس را بررسی کنید.');
     });
   } else {
-    const localIndex = path.join(__dirname, '..', 'dist', 'index.html');
-    if (fs.existsSync(localIndex)) {
-      mainWindow.loadFile(localIndex);
-    }
+    showConnectPage('');
   }
+}
+
+function registerIpcHandlers() {
+  ipcMain.handle('cafenet:get-state', (event) => {
+    if (!isTrustedConnectSender(event)) return { appName: DEFAULT_CONFIG.appName, serverUrl: '', lastError: '' };
+    const cfg = loadConfig();
+    return {
+      appName: cfg.appName,
+      serverUrl: cfg.serverUrl,
+      lastError,
+    };
+  });
+
+  ipcMain.handle('cafenet:save-server-url', (event, rawUrl) => {
+    if (!isTrustedConnectSender(event)) return { ok: false, error: 'درخواست غیرمجاز است.' };
+    if (!isValidHttpUrl(rawUrl)) {
+      return { ok: false, error: 'آدرس باید با http:// یا https:// شروع شود و معتبر باشد.' };
+    }
+    const cfg = loadConfig();
+    const next = { ...cfg, serverUrl: String(rawUrl).trim() };
+    saveConfig(next);
+    loadTargetContent(next);
+    return { ok: true };
+  });
+
+  ipcMain.handle('cafenet:pick-config-file', async (event) => {
+    if (!isTrustedConnectSender(event)) return;
+    await promptServerConfig();
+  });
+
+  ipcMain.handle('cafenet:open-local-mode', (event) => {
+    if (!isTrustedConnectSender(event)) return;
+    openLocalBundle();
+  });
+
+  ipcMain.handle('cafenet:retry-connection', (event) => {
+    if (!isTrustedConnectSender(event)) return;
+    loadTargetContent(loadConfig());
+  });
+
+  ipcMain.handle('cafenet:get-version', () => readUpdateMeta().version);
+
+  ipcMain.handle('cafenet:check-updates', () => {
+    triggerUpdateCheck(false);
+  });
+}
+
+function triggerUpdateCheck(silent = false) {
+  checkForUpdates({
+    mainWindow,
+    silent,
+    onQuit: () => {
+      isQuitting = true;
+      app.quit();
+    },
+  });
 }
 
 function buildAppMenu() {
@@ -178,7 +268,9 @@ function buildAppMenu() {
     {
       label: 'فایل',
       submenu: [
+        { label: 'تنظیم آدرس سرور آنلاین', click: () => showConnectPage('') },
         { label: 'بارگذاری فایل تنظیمات (windows-config.json)', click: () => promptServerConfig() },
+        { label: 'نمایش نسخه محلی (آفلاین)', click: () => openLocalBundle() },
         { type: 'separator' },
         {
           label: 'خروج',
@@ -188,6 +280,13 @@ function buildAppMenu() {
             app.quit();
           },
         },
+      ],
+    },
+    {
+      label: 'بروزرسانی',
+      submenu: [
+        { label: 'بررسی و نصب بروزرسانی جدید...', click: () => triggerUpdateCheck(false) },
+        { role: 'forceReload', label: 'دریافت آخرین نسخه آنلاین (Refresh)' },
       ],
     },
     {
@@ -232,6 +331,13 @@ function createWindow() {
     mainWindow.show();
   });
 
+  mainWindow.webContents.on('did-fail-load', (_event, errorCode, errorDescription, validatedURL, isMainFrame) => {
+    if (!isMainFrame || errorCode === -3) return;
+    if (validatedURL && (validatedURL.startsWith('http://') || validatedURL.startsWith('https://'))) {
+      showConnectPage(`اتصال به سرور برقرار نشد (${errorDescription || errorCode}). اتصال اینترنت یا آدرس سرور را بررسی کنید.`);
+    }
+  });
+
   mainWindow.webContents.setWindowOpenHandler(({ url }) => {
     if (isValidHttpUrl(url)) {
       shell.openExternal(url);
@@ -250,6 +356,10 @@ function createWindow() {
   buildAppMenu();
   createTray(cfg);
   loadTargetContent(cfg);
+
+  setTimeout(() => {
+    triggerUpdateCheck(true);
+  }, 5000);
 }
 
 const gotSingleLock = app.requestSingleInstanceLock();
@@ -265,6 +375,7 @@ if (!gotSingleLock) {
   });
 
   app.whenReady().then(() => {
+    registerIpcHandlers();
     createWindow();
     app.on('activate', () => {
       if (BrowserWindow.getAllWindows().length === 0) createWindow();

@@ -1,6 +1,7 @@
 import { useMemo, useState } from 'react';
 import { addDoc, collection, serverTimestamp } from 'firebase/firestore';
 import { Download, RefreshCw, Send, Sparkles, UserPlus, Webhook } from 'lucide-react';
+import baleBotWorkflowImg from '../assets/images/bale_bot_workflow_1797677282081.jpg';
 import { db, handleFirestoreError, OperationType } from '../firebase';
 import {
   formatJalaliDate,
@@ -258,7 +259,7 @@ export function BaleBotView({ botLogs, integrations, onConvertToOrder, onNotify 
         </div>
         <div className="hidden lg:block bg-slate-100 relative min-h-[190px]">
           <img
-            src="/src/assets/images/bale_bot_workflow_1797677282081.jpg"
+            src={baleBotWorkflowImg}
             alt="گردش کار دریافت مدارک از ربات بله"
             referrerPolicy="no-referrer"
             className="w-full h-full object-cover"
