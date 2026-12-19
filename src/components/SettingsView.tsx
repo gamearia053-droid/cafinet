@@ -1,6 +1,15 @@
 import { useEffect, useState } from 'react';
 import { doc, serverTimestamp, setDoc } from 'firebase/firestore';
-import { CheckCircle2, Copy, Download, Monitor, Save, XCircle } from 'lucide-react';
+import {
+  CheckCircle2,
+  Copy,
+  Download,
+  FileJson,
+  GitBranch,
+  Monitor,
+  Save,
+  XCircle,
+} from 'lucide-react';
 import { db, handleFirestoreError, OperationType } from '../firebase';
 import { usePWAInstall } from '../hooks/usePWAInstall';
 import type { IntegrationStatus, ShopSettings } from '../types';
@@ -31,23 +40,49 @@ export function SettingsView({ settings, integrations, onNotify }: Props) {
         address: (form.address || '').trim().slice(0, 300),
         economicCode: (form.economicCode || '').trim().slice(0, 40),
         postalCode: (form.postalCode || '').trim().slice(0, 20),
+        workingHours: (form.workingHours || '').trim().slice(0, 120),
+        invoicePrefix: (form.invoicePrefix || 'INV').trim().slice(0, 12),
         taxPercent: Math.max(0, Math.min(30, Number(form.taxPercent) || 0)),
         autoIssueInvoice: Boolean(form.autoIssueInvoice),
         invoiceFooter: (form.invoiceFooter || '').trim().slice(0, 400),
         baleBotUsername: (form.baleBotUsername || '').trim().slice(0, 80),
         welcomeMessage: (form.welcomeMessage || '').trim().slice(0, 600),
+        autoReplyMessage: (form.autoReplyMessage || '').trim().slice(0, 600),
         paymentProvider: form.paymentProvider || 'zarinpal',
         cardNumber: (form.cardNumber || '').trim().slice(0, 30),
         cardHolder: (form.cardHolder || '').trim().slice(0, 100),
+        shebaNumber: (form.shebaNumber || '').trim().slice(0, 32),
         aiSystemTone: (form.aiSystemTone || '').trim().slice(0, 400),
+        windowsAppName: (form.windowsAppName || 'کافی‌نت‌یار').trim().slice(0, 80),
+        windowsAppUrl: (form.windowsAppUrl || '').trim().slice(0, 300),
+        windowsMinimizeToTray: Boolean(form.windowsMinimizeToTray ?? true),
+        windowsAutoLaunch: Boolean(form.windowsAutoLaunch ?? false),
         updatedAt: serverTimestamp(),
       });
-      onNotify('تنظیمات دفتر و فاکتور با موفقیت ذخیره شد.');
+      onNotify('تمام اطلاعات و تنظیمات سیستم با موفقیت ذخیره شد.');
     } catch (err) {
       handleFirestoreError(err, OperationType.WRITE, 'settings/shop_profile');
     } finally {
       setSaving(false);
     }
+  }
+
+  function handleDownloadWindowsConfig() {
+    const fallbackUrl = typeof window !== 'undefined' ? window.location.origin : '';
+    const configObj = {
+      appName: (form.windowsAppName || form.shopName || 'کافی‌نت‌یار').trim(),
+      serverUrl: (form.windowsAppUrl || fallbackUrl).trim(),
+      minimizeToTray: Boolean(form.windowsMinimizeToTray ?? true),
+      autoLaunch: Boolean(form.windowsAutoLaunch ?? false),
+    };
+    const blob = new Blob([JSON.stringify(configObj, null, 2)], { type: 'application/json;charset=utf-8' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = 'windows-config.json';
+    a.click();
+    URL.revokeObjectURL(url);
+    onNotify('فایل windows-config.json برای نسخه ویندوز دانلود شد.');
   }
 
   function copyValue(val: string, label: string) {
@@ -86,16 +121,60 @@ export function SettingsView({ settings, integrations, onNotify }: Props) {
 
   return (
     <div className="space-y-6 max-w-4xl">
-      {/* Windows Desktop Install Card */}
+      {/* GitHub Windows .exe Export Card */}
+      <section className="bg-white border border-slate-200 rounded-xl p-6 space-y-4">
+        <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-4">
+          <div className="flex items-start gap-3">
+            <div className="w-10 h-10 rounded-lg bg-slate-900 text-white flex items-center justify-center shrink-0">
+              <GitBranch className="w-5 h-5" />
+            </div>
+            <div>
+              <h2 className="text-base font-semibold text-slate-900">
+                ساخت فایل نصبی ویندوز (.exe) از طریق GitHub
+              </h2>
+              <p className="text-xs text-slate-600 mt-1 leading-relaxed">
+                فایل‌های Electron و گردش کار خودکار GitHub Actions به پروژه اضافه شده‌اند تا بدون نیاز به نصب ابزار اضافی، خروجی نصبی (<span className="font-mono">Setup.exe</span>) و قابل‌حمل (<span className="font-mono">Portable.exe</span>) بسازید.
+              </p>
+            </div>
+          </div>
+          <button
+            type="button"
+            onClick={handleDownloadWindowsConfig}
+            className="inline-flex items-center justify-center gap-1.5 px-4 py-2.5 rounded-lg bg-teal-700 text-white text-xs font-medium hover:bg-teal-800 whitespace-nowrap shrink-0"
+          >
+            <FileJson className="w-4 h-4" />
+            دانلود windows-config.json
+          </button>
+        </div>
+
+        <ol className="text-xs text-slate-700 space-y-2 list-decimal pr-5 leading-relaxed pt-2 border-t border-slate-100">
+          <li>از دکمه <strong>GitHub</strong> پروژه را به مخزن (Repository) خودتان منتقل کنید.</li>
+          <li>
+            در گیت‌هاب وارد تب <strong>Actions</strong> شوید، گزینه{' '}
+            <span className="font-mono font-medium">Build Windows Desktop (.exe)</span> را بزنید و روی{' '}
+            <strong>Run workflow</strong> کلیک کنید.
+          </li>
+          <li>
+            پس از پایان ساخت (۲ تا ۴ دقیقه)، از بخش <strong>Artifacts</strong> فایل{' '}
+            <span className="font-mono font-medium">CafenetYar-Windows-exe</span> را دانلود کنید.
+          </li>
+          <li>
+            در نرم‌افزار ویندوز، از منوی <strong>فایل ← بارگذاری فایل تنظیمات</strong> فایل{' '}
+            <span className="font-mono">windows-config.json</span> دانلودشده را انتخاب کنید.
+          </li>
+        </ol>
+      </section>
+
+      {/* Instant PWA Desktop Install Card */}
       <section className="bg-white border border-slate-200 rounded-xl p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div className="flex items-start gap-3">
           <div className="w-10 h-10 rounded-lg bg-slate-100 text-slate-800 flex items-center justify-center shrink-0">
             <Monitor className="w-5 h-5" />
           </div>
           <div>
-            <h2 className="text-base font-semibold text-slate-900">نصب به صورت نرم‌افزار دسکتاپ ویندوز</h2>
+            <h2 className="text-base font-semibold text-slate-900">نصب سریع وب‌اپلیکیشن روی ویندوز</h2>
             <p className="text-xs text-slate-600 mt-1 leading-relaxed">
-              این برنامه به عنوان نرم‌افزار همیشه آنلاین (PWA) روی ویندوز، منوی استارت و تسک‌بار نصب می‌شود و در یک پنجره مستقل بدون نوار مرورگر اجرا می‌گردد.
+              علاوه بر خروجی <span className="font-mono">.exe</span> گیت‌هاب، می‌توانید همین نسخه آنلاین را مستقیم از مرورگر روی منوی استارت و تسک‌بار ویندوز نصب کنید.
             </p>
           </div>
         </div>
@@ -110,21 +189,309 @@ export function SettingsView({ settings, integrations, onNotify }: Props) {
             className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-lg bg-slate-900 text-white text-xs font-medium hover:bg-slate-800 whitespace-nowrap shrink-0"
           >
             <Download className="w-4 h-4" />
-            نصب روی ویندوز
+            نصب سریع
           </button>
         ) : (
           <div className="text-xs text-slate-500 max-w-[240px] sm:text-left">
-            در مرورگر Chrome یا Edge از منوی آدرس گزینه <strong>Install App</strong> را انتخاب کنید.
+            در مرورگر Chrome یا Edge از نوار آدرس گزینه <strong>Install App</strong> را انتخاب کنید.
           </div>
         )}
       </section>
 
-      {/* Integration Status (No API key input UI — read-only status) */}
+      {/* Complete In-App Settings Form */}
+      <form onSubmit={handleSave} className="bg-white border border-slate-200 rounded-xl p-6 space-y-6">
+        {/* 1. Shop & Invoice Info */}
+        <div className="space-y-4">
+          <div>
+            <h2 className="text-base font-semibold text-slate-900">۱. اطلاعات کامل دفتر و فاکتور رسمی</h2>
+            <p className="text-xs text-slate-500 mt-1">
+              این مشخصات در تمام فاکتورهای چاپی، پیام‌های بله و پورتال مشتریان استفاده می‌شود.
+            </p>
+          </div>
+
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div>
+              <label className="block text-xs font-medium text-slate-700 mb-1">نام دفتر / کافی‌نت</label>
+              <input
+                required
+                value={form.shopName}
+                onChange={(e) => setForm({ ...form, shopName: e.target.value })}
+                className="w-full px-3.5 py-2 rounded-lg border border-slate-300 text-sm focus:outline-none focus:border-teal-600"
+              />
+            </div>
+            <div>
+              <label className="block text-xs font-medium text-slate-700 mb-1">نام مدیر</label>
+              <input
+                value={form.managerName || ''}
+                onChange={(e) => setForm({ ...form, managerName: e.target.value })}
+                className="w-full px-3.5 py-2 rounded-lg border border-slate-300 text-sm focus:outline-none focus:border-teal-600"
+              />
+            </div>
+            <div>
+              <label className="block text-xs font-medium text-slate-700 mb-1">تلفن تماس دفتر</label>
+              <input
+                dir="ltr"
+                value={form.phone || ''}
+                onChange={(e) => setForm({ ...form, phone: e.target.value })}
+                className="w-full px-3.5 py-2 rounded-lg border border-slate-300 text-sm font-mono focus:outline-none focus:border-teal-600"
+              />
+            </div>
+            <div>
+              <label className="block text-xs font-medium text-slate-700 mb-1">ساعات کاری دفتر</label>
+              <input
+                value={form.workingHours || ''}
+                onChange={(e) => setForm({ ...form, workingHours: e.target.value })}
+                placeholder="شنبه تا پنج‌شنبه ۹ صبح تا ۱۹"
+                className="w-full px-3.5 py-2 rounded-lg border border-slate-300 text-sm focus:outline-none focus:border-teal-600"
+              />
+            </div>
+            <div>
+              <label className="block text-xs font-medium text-slate-700 mb-1">کد پستی</label>
+              <input
+                dir="ltr"
+                value={form.postalCode || ''}
+                onChange={(e) => setForm({ ...form, postalCode: e.target.value })}
+                className="w-full px-3.5 py-2 rounded-lg border border-slate-300 text-sm font-mono focus:outline-none focus:border-teal-600"
+              />
+            </div>
+            <div>
+              <label className="block text-xs font-medium text-slate-700 mb-1">کد اقتصادی / شناسه صنفی</label>
+              <input
+                dir="ltr"
+                value={form.economicCode || ''}
+                onChange={(e) => setForm({ ...form, economicCode: e.target.value })}
+                className="w-full px-3.5 py-2 rounded-lg border border-slate-300 text-sm font-mono focus:outline-none focus:border-teal-600"
+              />
+            </div>
+            <div>
+              <label className="block text-xs font-medium text-slate-700 mb-1">پیشوند شماره فاکتور</label>
+              <input
+                dir="ltr"
+                maxLength={12}
+                value={form.invoicePrefix || 'INV'}
+                onChange={(e) => setForm({ ...form, invoicePrefix: e.target.value })}
+                className="w-full px-3.5 py-2 rounded-lg border border-slate-300 text-sm font-mono focus:outline-none focus:border-teal-600"
+              />
+            </div>
+            <div>
+              <label className="block text-xs font-medium text-slate-700 mb-1">درصد مالیات بر ارزش افزوده (٪)</label>
+              <input
+                type="number"
+                min={0}
+                max={30}
+                value={form.taxPercent}
+                onChange={(e) => setForm({ ...form, taxPercent: Number(e.target.value) })}
+                className="w-full px-3.5 py-2 rounded-lg border border-slate-300 text-sm tabular-nums focus:outline-none focus:border-teal-600"
+              />
+            </div>
+          </div>
+
+          <div>
+            <label className="block text-xs font-medium text-slate-700 mb-1">نشانی کامل دفتر</label>
+            <input
+              value={form.address || ''}
+              onChange={(e) => setForm({ ...form, address: e.target.value })}
+              className="w-full px-3.5 py-2 rounded-lg border border-slate-300 text-sm focus:outline-none focus:border-teal-600"
+            />
+          </div>
+
+          <div>
+            <label className="block text-xs font-medium text-slate-700 mb-1">پاورقی فاکتور رسمی</label>
+            <textarea
+              rows={2}
+              value={form.invoiceFooter || ''}
+              onChange={(e) => setForm({ ...form, invoiceFooter: e.target.value })}
+              className="w-full px-3.5 py-2 rounded-lg border border-slate-300 text-sm focus:outline-none focus:border-teal-600"
+            />
+          </div>
+
+          <label className="flex items-center gap-2 text-sm text-slate-700 cursor-pointer">
+            <input
+              type="checkbox"
+              checked={form.autoIssueInvoice}
+              onChange={(e) => setForm({ ...form, autoIssueInvoice: e.target.checked })}
+              className="w-4 h-4 accent-teal-700"
+            />
+            فعال‌سازی صدور خودکار فاکتور به محض ثبت هر سفارش جدید
+          </label>
+        </div>
+
+        {/* 2. Bale Bot & Payment Preferences */}
+        <div className="space-y-4 pt-6 border-t border-slate-200">
+          <div>
+            <h2 className="text-base font-semibold text-slate-900">۲. اطلاعات ربات بله، پرداخت بانکی و هوش مصنوعی</h2>
+            <p className="text-xs text-slate-500 mt-1">
+              پیام‌های پیش‌فرض مشتری و اطلاعات بانکی قابل نمایش در فاکتورها را اینجا وارد کنید.
+            </p>
+          </div>
+
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div>
+              <label className="block text-xs font-medium text-slate-700 mb-1">آیدی ربات بله</label>
+              <input
+                dir="ltr"
+                placeholder="my_cafenet_bot"
+                value={form.baleBotUsername || ''}
+                onChange={(e) => setForm({ ...form, baleBotUsername: e.target.value })}
+                className="w-full px-3.5 py-2 rounded-lg border border-slate-300 text-sm font-mono focus:outline-none focus:border-teal-600"
+              />
+            </div>
+            <div>
+              <label className="block text-xs font-medium text-slate-700 mb-1">روش پرداخت پیش‌فرض</label>
+              <select
+                value={form.paymentProvider}
+                onChange={(e) =>
+                  setForm({
+                    ...form,
+                    paymentProvider: e.target.value as ShopSettings['paymentProvider'],
+                  })
+                }
+                className="w-full px-3 py-2 rounded-lg border border-slate-300 text-sm bg-white focus:outline-none focus:border-teal-600"
+              >
+                <option value="zarinpal">درگاه بانکی زرین‌پال</option>
+                <option value="bale_pay">پرداخت بله</option>
+                <option value="card_to_card">کارت به کارت</option>
+              </select>
+            </div>
+            <div>
+              <label className="block text-xs font-medium text-slate-700 mb-1">شماره کارت جهت تسویه</label>
+              <input
+                dir="ltr"
+                value={form.cardNumber || ''}
+                onChange={(e) => setForm({ ...form, cardNumber: e.target.value })}
+                className="w-full px-3.5 py-2 rounded-lg border border-slate-300 text-sm font-mono focus:outline-none focus:border-teal-600"
+              />
+            </div>
+            <div>
+              <label className="block text-xs font-medium text-slate-700 mb-1">نام صاحب کارت</label>
+              <input
+                value={form.cardHolder || ''}
+                onChange={(e) => setForm({ ...form, cardHolder: e.target.value })}
+                className="w-full px-3.5 py-2 rounded-lg border border-slate-300 text-sm focus:outline-none focus:border-teal-600"
+              />
+            </div>
+            <div className="sm:col-span-2">
+              <label className="block text-xs font-medium text-slate-700 mb-1">شماره شبا (اختیاری)</label>
+              <input
+                dir="ltr"
+                placeholder="IR..."
+                maxLength={32}
+                value={form.shebaNumber || ''}
+                onChange={(e) => setForm({ ...form, shebaNumber: e.target.value })}
+                className="w-full px-3.5 py-2 rounded-lg border border-slate-300 text-sm font-mono focus:outline-none focus:border-teal-600"
+              />
+            </div>
+          </div>
+
+          <div>
+            <label className="block text-xs font-medium text-slate-700 mb-1">پیام خوشامدگویی ربات بله</label>
+            <textarea
+              rows={2}
+              value={form.welcomeMessage || ''}
+              onChange={(e) => setForm({ ...form, welcomeMessage: e.target.value })}
+              className="w-full px-3.5 py-2 rounded-lg border border-slate-300 text-sm focus:outline-none focus:border-teal-600"
+            />
+          </div>
+
+          <div>
+            <label className="block text-xs font-medium text-slate-700 mb-1">متن پاسخ خودکار ثبت درخواست</label>
+            <textarea
+              rows={2}
+              value={form.autoReplyMessage || ''}
+              onChange={(e) => setForm({ ...form, autoReplyMessage: e.target.value })}
+              className="w-full px-3.5 py-2 rounded-lg border border-slate-300 text-sm focus:outline-none focus:border-teal-600"
+            />
+          </div>
+
+          <div>
+            <label className="block text-xs font-medium text-slate-700 mb-1">لحن دستیار هوش مصنوعی</label>
+            <input
+              value={form.aiSystemTone || ''}
+              onChange={(e) => setForm({ ...form, aiSystemTone: e.target.value })}
+              className="w-full px-3.5 py-2 rounded-lg border border-slate-300 text-sm focus:outline-none focus:border-teal-600"
+            />
+          </div>
+        </div>
+
+        {/* 3. Windows Executable Settings */}
+        <div className="space-y-4 pt-6 border-t border-slate-200">
+          <div>
+            <h2 className="text-base font-semibold text-slate-900">۳. تنظیمات نرم‌افزار ویندوز (.exe)</h2>
+            <p className="text-xs text-slate-500 mt-1">
+              مشخصات پنجره و رفتار برنامه پس از اجرا روی ویندوز را تنظیم کنید و فایل <span className="font-mono">windows-config.json</span> را دانلود نمایید.
+            </p>
+          </div>
+
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div>
+              <label className="block text-xs font-medium text-slate-700 mb-1">نام نمایشی پنجره ویندوز</label>
+              <input
+                value={form.windowsAppName || 'کافی‌نت‌یار'}
+                onChange={(e) => setForm({ ...form, windowsAppName: e.target.value })}
+                className="w-full px-3.5 py-2 rounded-lg border border-slate-300 text-sm focus:outline-none focus:border-teal-600"
+              />
+            </div>
+            <div>
+              <label className="block text-xs font-medium text-slate-700 mb-1">آدرس سرور آنلاین (برای نسخه .exe)</label>
+              <input
+                dir="ltr"
+                type="url"
+                placeholder="https://..."
+                value={form.windowsAppUrl || ''}
+                onChange={(e) => setForm({ ...form, windowsAppUrl: e.target.value })}
+                className="w-full px-3.5 py-2 rounded-lg border border-slate-300 text-sm font-mono focus:outline-none focus:border-teal-600"
+              />
+            </div>
+          </div>
+
+          <div className="space-y-2">
+            <label className="flex items-center gap-2 text-sm text-slate-700 cursor-pointer">
+              <input
+                type="checkbox"
+                checked={Boolean(form.windowsMinimizeToTray ?? true)}
+                onChange={(e) => setForm({ ...form, windowsMinimizeToTray: e.target.checked })}
+                className="w-4 h-4 accent-teal-700"
+              />
+              همیشه آنلاین در پس‌زمینه (با بستن پنجره در سینی سیستم کنار ساعت ویندوز باقی بماند)
+            </label>
+            <label className="flex items-center gap-2 text-sm text-slate-700 cursor-pointer">
+              <input
+                type="checkbox"
+                checked={Boolean(form.windowsAutoLaunch ?? false)}
+                onChange={(e) => setForm({ ...form, windowsAutoLaunch: e.target.checked })}
+                className="w-4 h-4 accent-teal-700"
+              />
+              اجرای خودکار نرم‌افزار همزمان با روشن شدن ویندوز
+            </label>
+          </div>
+        </div>
+
+        <div className="flex flex-wrap items-center justify-end gap-3 pt-4 border-t border-slate-200">
+          <button
+            type="button"
+            onClick={handleDownloadWindowsConfig}
+            className="inline-flex items-center gap-2 px-4 py-2.5 rounded-lg border border-slate-300 bg-white text-slate-800 text-sm font-medium hover:bg-slate-50"
+          >
+            <FileJson className="w-4 h-4" />
+            دانلود تنظیمات ویندوز
+          </button>
+          <button
+            type="submit"
+            disabled={saving}
+            className="inline-flex items-center gap-2 px-5 py-2.5 rounded-lg bg-teal-700 text-white text-sm font-medium hover:bg-teal-800 disabled:opacity-50"
+          >
+            <Save className="w-4 h-4" />
+            {saving ? 'در حال ذخیره...' : 'ذخیره تمام تنظیمات'}
+          </button>
+        </div>
+      </form>
+
+      {/* Integration Status Checklist (Read-only — secrets live on server) */}
       <section className="bg-white border border-slate-200 rounded-xl p-6 space-y-4">
         <div>
-          <h2 className="text-base font-semibold text-slate-900">وضعیت اتصال سرویس‌های سرور</h2>
+          <h2 className="text-base font-semibold text-slate-900">وضعیت کلیدهای محرمانه سرور</h2>
           <p className="text-xs text-slate-500 mt-1">
-            کلیدهای محرمانه در بخش <strong>Settings &gt; Secrets</strong> تنظیم می‌شوند و به صورت امن روی سرور نگهداری می‌گردند.
+            برای امنیت حساب و درگاه شما، کلیدهای محرمانه فقط در بخش <strong>Settings &gt; Secrets</strong> سرور وارد می‌شوند و درون کد یا مرورگر ذخیره نمی‌گردند.
           </p>
         </div>
 
@@ -135,7 +502,13 @@ export function SettingsView({ settings, integrations, onNotify }: Props) {
                 <div className="text-sm font-medium text-slate-900">
                   {item.name}
                   <span className="text-slate-300 mx-2">·</span>
-                  <span className="font-mono text-xs text-slate-500">{item.envVar}</span>
+                  <button
+                    type="button"
+                    onClick={() => copyValue(item.envVar, 'نام متغیر')}
+                    className="font-mono text-xs text-slate-600 hover:text-teal-700 underline decoration-dotted"
+                  >
+                    {item.envVar}
+                  </button>
                 </div>
                 <div className="text-xs text-slate-500 mt-0.5">{item.desc}</div>
               </div>
@@ -166,6 +539,7 @@ export function SettingsView({ settings, integrations, onNotify }: Props) {
                 </div>
               </div>
               <button
+                type="button"
                 onClick={() => copyValue(integrations.webhookUrl, 'آدرس وب‌هوک')}
                 className="p-1.5 rounded-md text-slate-500 hover:bg-slate-200/70 shrink-0"
               >
@@ -180,6 +554,7 @@ export function SettingsView({ settings, integrations, onNotify }: Props) {
                 </div>
               </div>
               <button
+                type="button"
                 onClick={() => copyValue(integrations.callbackUrl, 'آدرس بازگشت درگاه')}
                 className="p-1.5 rounded-md text-slate-500 hover:bg-slate-200/70 shrink-0"
               >
@@ -189,170 +564,6 @@ export function SettingsView({ settings, integrations, onNotify }: Props) {
           </div>
         )}
       </section>
-
-      {/* Shop & Invoicing Profile Form */}
-      <form onSubmit={handleSave} className="bg-white border border-slate-200 rounded-xl p-6 space-y-5">
-        <div>
-          <h2 className="text-base font-semibold text-slate-900">مشخصات دفتر و صدور خودکار فاکتور</h2>
-          <p className="text-xs text-slate-500 mt-1">
-            این اطلاعات روی تمام فاکتورهای رسمی چاپی و پیام‌های ارسالی درج می‌شود.
-          </p>
-        </div>
-
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-          <div>
-            <label className="block text-xs font-medium text-slate-700 mb-1">نام دفتر / کافی‌نت</label>
-            <input
-              required
-              value={form.shopName}
-              onChange={(e) => setForm({ ...form, shopName: e.target.value })}
-              className="w-full px-3.5 py-2 rounded-lg border border-slate-300 text-sm focus:outline-none focus:border-teal-600"
-            />
-          </div>
-          <div>
-            <label className="block text-xs font-medium text-slate-700 mb-1">نام مدیر</label>
-            <input
-              value={form.managerName || ''}
-              onChange={(e) => setForm({ ...form, managerName: e.target.value })}
-              className="w-full px-3.5 py-2 rounded-lg border border-slate-300 text-sm focus:outline-none focus:border-teal-600"
-            />
-          </div>
-          <div>
-            <label className="block text-xs font-medium text-slate-700 mb-1">تلفن تماس دفتر</label>
-            <input
-              dir="ltr"
-              value={form.phone || ''}
-              onChange={(e) => setForm({ ...form, phone: e.target.value })}
-              className="w-full px-3.5 py-2 rounded-lg border border-slate-300 text-sm font-mono focus:outline-none focus:border-teal-600"
-            />
-          </div>
-          <div>
-            <label className="block text-xs font-medium text-slate-700 mb-1">کد پستی</label>
-            <input
-              dir="ltr"
-              value={form.postalCode || ''}
-              onChange={(e) => setForm({ ...form, postalCode: e.target.value })}
-              className="w-full px-3.5 py-2 rounded-lg border border-slate-300 text-sm font-mono focus:outline-none focus:border-teal-600"
-            />
-          </div>
-          <div>
-            <label className="block text-xs font-medium text-slate-700 mb-1">کد اقتصادی / شناسه صنفی</label>
-            <input
-              dir="ltr"
-              value={form.economicCode || ''}
-              onChange={(e) => setForm({ ...form, economicCode: e.target.value })}
-              className="w-full px-3.5 py-2 rounded-lg border border-slate-300 text-sm font-mono focus:outline-none focus:border-teal-600"
-            />
-          </div>
-          <div>
-            <label className="block text-xs font-medium text-slate-700 mb-1">درصد مالیات بر ارزش افزوده (٪)</label>
-            <input
-              type="number"
-              min={0}
-              max={30}
-              value={form.taxPercent}
-              onChange={(e) => setForm({ ...form, taxPercent: Number(e.target.value) })}
-              className="w-full px-3.5 py-2 rounded-lg border border-slate-300 text-sm tabular-nums focus:outline-none focus:border-teal-600"
-            />
-          </div>
-        </div>
-
-        <div>
-          <label className="block text-xs font-medium text-slate-700 mb-1">نشانی کامل دفتر</label>
-          <input
-            value={form.address || ''}
-            onChange={(e) => setForm({ ...form, address: e.target.value })}
-            className="w-full px-3.5 py-2 rounded-lg border border-slate-300 text-sm focus:outline-none focus:border-teal-600"
-          />
-        </div>
-
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-          <div>
-            <label className="block text-xs font-medium text-slate-700 mb-1">روش پرداخت پیش‌فرض</label>
-            <select
-              value={form.paymentProvider}
-              onChange={(e) =>
-                setForm({
-                  ...form,
-                  paymentProvider: e.target.value as ShopSettings['paymentProvider'],
-                })
-              }
-              className="w-full px-3 py-2 rounded-lg border border-slate-300 text-sm bg-white focus:outline-none focus:border-teal-600"
-            >
-              <option value="zarinpal">درگاه بانکی زرین‌پال</option>
-              <option value="bale_pay">پرداخت بله</option>
-              <option value="card_to_card">کارت به کارت</option>
-            </select>
-          </div>
-          <div>
-            <label className="block text-xs font-medium text-slate-700 mb-1">آیدی ربات بله (نمایشی)</label>
-            <input
-              dir="ltr"
-              placeholder="my_cafenet_bot"
-              value={form.baleBotUsername || ''}
-              onChange={(e) => setForm({ ...form, baleBotUsername: e.target.value })}
-              className="w-full px-3.5 py-2 rounded-lg border border-slate-300 text-sm font-mono focus:outline-none focus:border-teal-600"
-            />
-          </div>
-          <div>
-            <label className="block text-xs font-medium text-slate-700 mb-1">شماره کارت جهت تسویه جایگزین</label>
-            <input
-              dir="ltr"
-              value={form.cardNumber || ''}
-              onChange={(e) => setForm({ ...form, cardNumber: e.target.value })}
-              className="w-full px-3.5 py-2 rounded-lg border border-slate-300 text-sm font-mono focus:outline-none focus:border-teal-600"
-            />
-          </div>
-          <div>
-            <label className="block text-xs font-medium text-slate-700 mb-1">نام صاحب کارت</label>
-            <input
-              value={form.cardHolder || ''}
-              onChange={(e) => setForm({ ...form, cardHolder: e.target.value })}
-              className="w-full px-3.5 py-2 rounded-lg border border-slate-300 text-sm focus:outline-none focus:border-teal-600"
-            />
-          </div>
-        </div>
-
-        <div>
-          <label className="block text-xs font-medium text-slate-700 mb-1">پاورقی فاکتور رسمی</label>
-          <textarea
-            rows={2}
-            value={form.invoiceFooter || ''}
-            onChange={(e) => setForm({ ...form, invoiceFooter: e.target.value })}
-            className="w-full px-3.5 py-2 rounded-lg border border-slate-300 text-sm focus:outline-none focus:border-teal-600"
-          />
-        </div>
-
-        <div>
-          <label className="block text-xs font-medium text-slate-700 mb-1">لحن دستیار هوش مصنوعی</label>
-          <input
-            value={form.aiSystemTone || ''}
-            onChange={(e) => setForm({ ...form, aiSystemTone: e.target.value })}
-            className="w-full px-3.5 py-2 rounded-lg border border-slate-300 text-sm focus:outline-none focus:border-teal-600"
-          />
-        </div>
-
-        <label className="flex items-center gap-2 text-sm text-slate-700 cursor-pointer">
-          <input
-            type="checkbox"
-            checked={form.autoIssueInvoice}
-            onChange={(e) => setForm({ ...form, autoIssueInvoice: e.target.checked })}
-            className="w-4 h-4 accent-teal-700"
-          />
-          فعال‌سازی صدور خودکار فاکتور به محض ثبت هر سفارش جدید
-        </label>
-
-        <div className="flex justify-end pt-2">
-          <button
-            type="submit"
-            disabled={saving}
-            className="inline-flex items-center gap-2 px-5 py-2.5 rounded-lg bg-teal-700 text-white text-sm font-medium hover:bg-teal-800 disabled:opacity-50"
-          >
-            <Save className="w-4 h-4" />
-            {saving ? 'در حال ذخیره...' : 'ذخیره تنظیمات'}
-          </button>
-        </div>
-      </form>
     </div>
   );
 }

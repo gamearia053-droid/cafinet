@@ -471,9 +471,39 @@
           "type": "string",
           "maxLength": 100
         },
+        "shebaNumber": {
+          "type": "string",
+          "maxLength": 32
+        },
+        "workingHours": {
+          "type": "string",
+          "maxLength": 120
+        },
+        "invoicePrefix": {
+          "type": "string",
+          "maxLength": 12
+        },
+        "autoReplyMessage": {
+          "type": "string",
+          "maxLength": 600
+        },
         "aiSystemTone": {
           "type": "string",
           "maxLength": 400
+        },
+        "windowsAppName": {
+          "type": "string",
+          "maxLength": 80
+        },
+        "windowsAppUrl": {
+          "type": "string",
+          "maxLength": 300
+        },
+        "windowsMinimizeToTray": {
+          "type": "boolean"
+        },
+        "windowsAutoLaunch": {
+          "type": "boolean"
         },
         "updatedAt": {
           "type": "string",

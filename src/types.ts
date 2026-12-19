@@ -138,7 +138,15 @@ export interface ShopSettings {
   paymentProvider: 'zarinpal' | 'bale_pay' | 'card_to_card';
   cardNumber?: string;
   cardHolder?: string;
+  shebaNumber?: string;
+  workingHours?: string;
+  invoicePrefix?: string;
+  autoReplyMessage?: string;
   aiSystemTone?: string;
+  windowsAppName?: string;
+  windowsAppUrl?: string;
+  windowsMinimizeToTray?: boolean;
+  windowsAutoLaunch?: boolean;
   updatedAt?: Timestamp;
 }
 
@@ -227,7 +235,15 @@ export const DEFAULT_SETTINGS: ShopSettings = {
   paymentProvider: 'zarinpal',
   cardNumber: '',
   cardHolder: '',
+  shebaNumber: '',
+  workingHours: 'شنبه تا پنج‌شنبه ۹ صبح تا ۱۹',
+  invoicePrefix: 'INV',
+  autoReplyMessage: 'درخواست شما دریافت شد و در صف بررسی کارشناس قرار گرفت. کد پیگیری به‌زودی ارسال می‌شود.',
   aiSystemTone: 'محترمانه، دقیق و مختصر، مناسب مکاتبات رسمی دفاتر پیشخوان و کافی‌نت',
+  windowsAppName: 'کافی‌نت‌یار',
+  windowsAppUrl: '',
+  windowsMinimizeToTray: true,
+  windowsAutoLaunch: false,
 };
 
 export const STARTER_SERVICES: Array<Omit<ServiceItem, 'id' | 'createdAt' | 'updatedAt'>> = [
@@ -371,13 +387,14 @@ export function generateTrackingCode(): string {
   return code;
 }
 
-export function generateInvoiceNumber(): string {
+export function generateInvoiceNumber(prefix = 'INV'): string {
+  const safePrefix = (prefix || 'INV').replace(/[^A-Za-z0-9]/g, '').toUpperCase().slice(0, 10) || 'INV';
   const now = new Date();
   const y = now.getFullYear().toString().slice(-2);
   const m = String(now.getMonth() + 1).padStart(2, '0');
   const d = String(now.getDate()).padStart(2, '0');
   const rand = Math.floor(1000 + Math.random() * 9000);
-  return `INV-${y}${m}${d}-${rand}`;
+  return `${safePrefix}-${y}${m}${d}-${rand}`;
 }
 
 export function safeHttpsUrl(raw?: string): string | null {

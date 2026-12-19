@@ -199,7 +199,9 @@ service cloud.firestore {
           'shopName', 'managerName', 'phone', 'address', 'economicCode', 'postalCode',
           'taxPercent', 'autoIssueInvoice', 'invoiceFooter', 'baleBotUsername',
           'welcomeMessage', 'paymentProvider', 'cardNumber', 'cardHolder',
-          'aiSystemTone', 'updatedAt'
+          'shebaNumber', 'workingHours', 'invoicePrefix', 'autoReplyMessage',
+          'aiSystemTone', 'windowsAppName', 'windowsAppUrl', 'windowsMinimizeToTray',
+          'windowsAutoLaunch', 'updatedAt'
         ]) &&
         data.shopName is string && data.shopName.size() >= 2 && data.shopName.size() <= 120 &&
         isOptionalString(data, 'managerName', 120) &&
@@ -215,7 +217,15 @@ service cloud.firestore {
         data.paymentProvider in ['zarinpal', 'bale_pay', 'card_to_card'] &&
         isOptionalString(data, 'cardNumber', 30) &&
         isOptionalString(data, 'cardHolder', 100) &&
+        isOptionalString(data, 'shebaNumber', 32) &&
+        isOptionalString(data, 'workingHours', 120) &&
+        isOptionalString(data, 'invoicePrefix', 12) &&
+        isOptionalString(data, 'autoReplyMessage', 600) &&
         isOptionalString(data, 'aiSystemTone', 400) &&
+        isOptionalString(data, 'windowsAppName', 80) &&
+        isOptionalString(data, 'windowsAppUrl', 300) &&
+        (!('windowsMinimizeToTray' in data) || data.windowsMinimizeToTray is bool) &&
+        (!('windowsAutoLaunch' in data) || data.windowsAutoLaunch is bool) &&
         data.updatedAt is timestamp;
     }
 
@@ -383,7 +393,9 @@ service cloud.firestore {
           'shopName', 'managerName', 'phone', 'address', 'economicCode', 'postalCode',
           'taxPercent', 'autoIssueInvoice', 'invoiceFooter', 'baleBotUsername',
           'welcomeMessage', 'paymentProvider', 'cardNumber', 'cardHolder',
-          'aiSystemTone', 'updatedAt'
+          'shebaNumber', 'workingHours', 'invoicePrefix', 'autoReplyMessage',
+          'aiSystemTone', 'windowsAppName', 'windowsAppUrl', 'windowsMinimizeToTray',
+          'windowsAutoLaunch', 'updatedAt'
         ]);
       allow delete: if isAdmin() && isValidId(settingId);
     }

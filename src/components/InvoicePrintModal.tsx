@@ -191,10 +191,22 @@ export function InvoicePrintModal({
           <div className="pt-6 border-t border-slate-200 flex items-end justify-between gap-6">
             <div className="text-xs text-slate-500 max-w-md leading-relaxed">
               {settings.invoiceFooter || 'با تشکر از اعتماد شما.'}
-              {settings.cardNumber && invoice.paymentStatus !== 'paid' && (
-                <div className="mt-2 text-slate-700 tabular-nums">
-                  شماره کارت جهت تسویه: <span className="font-mono">{settings.cardNumber}</span>
-                  {settings.cardHolder ? ` (${settings.cardHolder})` : ''}
+              {settings.workingHours && (
+                <div className="mt-1.5 text-slate-600">ساعات کاری: {settings.workingHours}</div>
+              )}
+              {(settings.cardNumber || settings.shebaNumber) && invoice.paymentStatus !== 'paid' && (
+                <div className="mt-2 space-y-1 text-slate-700 tabular-nums">
+                  {settings.cardNumber && (
+                    <div>
+                      شماره کارت جهت تسویه: <span className="font-mono">{settings.cardNumber}</span>
+                      {settings.cardHolder ? ` (${settings.cardHolder})` : ''}
+                    </div>
+                  )}
+                  {settings.shebaNumber && (
+                    <div>
+                      شماره شبا: <span className="font-mono">{settings.shebaNumber}</span>
+                    </div>
+                  )}
                 </div>
               )}
             </div>

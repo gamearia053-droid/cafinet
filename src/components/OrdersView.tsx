@@ -202,7 +202,7 @@ export function OrdersView({
   }
 
   async function issueInvoiceForOrder(order: OrderRecord): Promise<InvoiceRecord> {
-    const invoiceNumber = generateInvoiceNumber();
+    const invoiceNumber = generateInvoiceNumber(settings.invoicePrefix);
     const baseAfterDiscount = Math.max(0, order.amount - order.discount);
     const taxPercent = settings.taxPercent || 0;
     const taxAmount = Math.round((baseAfterDiscount * taxPercent) / 100);

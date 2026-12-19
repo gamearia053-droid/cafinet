@@ -1,0 +1,29 @@
+appId: ir.cafenetyar.desktop
+productName: CafenetYar
+copyright: Copyright © 2026 CafenetYar
+directories:
+  output: release
+files:
+  - dist/**/*
+  - electron/**/*
+  - public/icon.svg
+  - package.json
+asar: true
+win:
+  target:
+    - target: nsis
+      arch:
+        - x64
+    - target: portable
+      arch:
+        - x64
+  artifactName: "${productName}-${version}-${arch}.${ext}"
+nsis:
+  oneClick: false
+  allowToChangeInstallationDirectory: true
+  createDesktopShortcut: true
+  createStartMenuShortcut: true
+  shortcutName: "CafenetYar"
+  artifactName: "${productName}-Setup-${version}.${ext}"
+portable:
+  artifactName: "${productName}-Portable-${version}.${ext}"

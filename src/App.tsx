@@ -103,6 +103,8 @@ export default function App() {
   const [sendingInvoiceBale, setSendingInvoiceBale] = useState(false);
   const [seeding, setSeeding] = useState(false);
   const [toast, setToast] = useState<{ msg: string; tone: 'ok' | 'err' } | null>(null);
+  const [dbReachable, setDbReachable] = useState<boolean | null>(null);
+  const [retryingDb, setRetryingDb] = useState(false);
 
   const isOnline = useOnlineStatus();
   const { isInstallable, isInstalled, install } = usePWAInstall();
@@ -114,14 +116,22 @@ export default function App() {
     }, 4500);
   }, []);
 
+  const checkDb = useCallback(async () => {
+    setRetryingDb(true);
+    const ok = await testConnection();
+    setDbReachable(ok);
+    setRetryingDb(false);
+    return ok;
+  }, []);
+
   useEffect(() => {
-    testConnection();
+    checkDb();
     const unsub = onAuthStateChanged(auth, (u) => {
       setUser(u);
       setAuthReady(true);
     });
     return unsub;
-  }, []);
+  }, [checkDb]);
 
   useEffect(() => {
     fetch('/api/integrations/status')
@@ -201,9 +211,9 @@ export default function App() {
 
   const isAdminUser = Boolean(user && user.emailVerified && user.email === ADMIN_EMAIL);
 
-  // Real-time Firestore subscriptions strictly gated on verified admin auth
+  // Real-time Firestore subscriptions strictly gated on verified admin auth and network reachability
   useEffect(() => {
-    if (!authReady || !user || !isAdminUser) return;
+    if (!authReady || !user || !isAdminUser || dbReachable !== true) return;
 
     const unsubServices = onSnapshot(
       query(collection(db, 'services'), orderBy('createdAt', 'desc'), limit(60)),
@@ -253,7 +263,7 @@ export default function App() {
       unsubBotLogs();
       unsubSettings();
     };
-  }, [authReady, user, isAdminUser]);
+  }, [authReady, user, isAdminUser, dbReachable]);
 
   async function handleSeedStarterServices() {
     setSeeding(true);
@@ -570,7 +580,21 @@ export default function App() {
             </div>
           </header>
 
-          <main className="flex-1 p-4 sm:p-6 max-w-[1440px] w-full mx-auto">
+          <main className="flex-1 p-4 sm:p-6 max-w-[1440px] w-full mx-auto space-y-5">
+            {dbReachable === false && (
+              <div className="no-print bg-amber-50 border border-amber-200 rounded-xl p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                <p className="text-xs sm:text-sm text-amber-900 leading-relaxed">
+                  ارتباط مستقیم مرورگر با پایگاه داده ابری برقرار نشد. لطفاً وضعیت اینترنت یا اتصال VPN/فیلترشکن را بررسی کرده و دوباره تلاش کنید.
+                </p>
+                <button
+                  onClick={() => checkDb()}
+                  disabled={retryingDb}
+                  className="px-4 py-2 rounded-lg bg-amber-700 text-white text-xs font-medium hover:bg-amber-800 disabled:opacity-50 whitespace-nowrap shrink-0"
+                >
+                  {retryingDb ? 'در حال بررسی...' : 'تلاش مجدد اتصال'}
+                </button>
+              </div>
+            )}
             {activeNav === 'dashboard' && (
               <DashboardView
                 orders={orders}
