@@ -1,7 +1,9 @@
 {
-  "name": "react-example",
+  "name": "cafenetyar-desktop",
+  "description": "CafenetYar online cafenet management desktop application",
+  "author": "CafenetYar",
   "private": true,
-  "version": "0.0.0",
+  "version": "1.0.0",
   "type": "module",
   "main": "electron/main.cjs",
   "scripts": {

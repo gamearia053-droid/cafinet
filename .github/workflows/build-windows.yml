@@ -29,31 +29,38 @@ jobs:
       - name: Install project dependencies
         run: npm install --legacy-peer-deps
 
-      - name: Install Electron packager
-        run: npm install --no-save --legacy-peer-deps electron electron-builder
-
       - name: Build web frontend
         run: npm run build
         env:
           APP_URL: ${{ github.event.inputs.app_url || vars.APP_URL || '' }}
 
+      - name: Install Electron packager for CI build
+        run: npm install --save-dev --legacy-peer-deps electron electron-builder
+
       - name: Write optional windows-config.json
         shell: pwsh
+        env:
+          TARGET_APP_URL: ${{ github.event.inputs.app_url || vars.APP_URL || '' }}
         run: |
-          $url = "${{ github.event.inputs.app_url || vars.APP_URL || '' }}"
-          if ($url) {
+          if ($env:TARGET_APP_URL) {
             @{
               appName = "کافی‌نت‌یار"
-              serverUrl = $url
+              serverUrl = $env:TARGET_APP_URL
               minimizeToTray = $true
               autoLaunch = $false
             } | ConvertTo-Json | Out-File -FilePath "electron/windows-config.json" -Encoding utf8
           }
 
       - name: Build Windows installer & portable .exe
-        run: npx electron-builder --win --x64 --publish never
+        shell: pwsh
         env:
-          CSC_IDENTITY_AUTO_DISCOVERY: false
+          CSC_IDENTITY_AUTO_DISCOVERY: 'false'
+        run: |
+          $ev = (node -p "require('./node_modules/electron/package.json').version").Trim()
+          Write-Host "Packaging with Electron $ev"
+          npx --no-install electron-builder --win nsis portable --x64 --publish never "-c.electronVersion=$ev"
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          if (Test-Path release) { Get-ChildItem -Path release }
 
       - name: Upload Windows .exe artifacts
         uses: actions/upload-artifact@v4

@@ -1,6 +1,6 @@
 appId: ir.cafenetyar.desktop
 productName: CafenetYar
-copyright: Copyright © 2026 CafenetYar
+copyright: Copyright 2026 CafenetYar
 npmRebuild: false
 directories:
   output: release
@@ -20,13 +20,12 @@ win:
     - target: portable
       arch:
         - x64
-  artifactName: "${productName}-${version}-${arch}.${ext}"
 nsis:
   oneClick: false
   allowToChangeInstallationDirectory: true
   createDesktopShortcut: true
   createStartMenuShortcut: true
-  shortcutName: "CafenetYar"
+  shortcutName: CafenetYar
   artifactName: "${productName}-Setup-${version}.${ext}"
 portable:
   artifactName: "${productName}-Portable-${version}.${ext}"
